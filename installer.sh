@@ -2,13 +2,15 @@
 # Installe Encoche, ou la met à jour, en la signant avec un certificat propre à ce Mac.
 # Le certificat est créé ici à la première installation. Sa clé reste dans le trousseau : elle n'est ni affichée, ni envoyée, ni exportable.
 # Grâce à lui, macOS reconnaît l'app d'une version à l'autre et garde les autorisations accordées.
+# Lancé seul depuis Internet, il télécharge l'app ; lancé depuis le dossier Encoche, il prend celle qui est à côté.
+# Tout est dans une fonction : si le téléchargement du script s'interrompt, rien ne s'exécute à moitié.
+installer() {
 set -e
 umask 077
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
-ICI="${0:A:h}"
+ORIGINE=https://github.com/JuiceMat/why-mac-got-a-notch-if-we-aint-usin-it/releases/latest/download/Encoche.zip
 stop() { print -u2 "\n✗ $1"; exit 1 }
 
-[[ -f "$ICI/Encoche.zip" ]] || stop "Encoche.zip manque : garde tous les fichiers du dossier téléchargé ensemble."
 [[ $(uname -m) == arm64 ]] || stop "Encoche demande un Mac avec une puce Apple (M1 ou plus récent)."
 autoload -Uz is-at-least
 is-at-least 14.2 "$(sw_vers -productVersion)" || stop "Encoche demande macOS 14.2 ou plus récent."
@@ -19,8 +21,17 @@ APP="$DOSSIER/Encoche.app"
 TEMP=$(mktemp -d)
 trap 'rm -rf "$TEMP"' EXIT
 
-print "1/3  Vérification de l'app"
-ditto -x -k "$ICI/Encoche.zip" "$TEMP/app"
+if [[ ${SCRIPT:t} == installer.sh ]]; then
+    ARCHIVE="${SCRIPT:A:h}/Encoche.zip"
+    [[ -f $ARCHIVE ]] || stop "Encoche.zip manque : garde tous les fichiers du dossier téléchargé ensemble."
+    print "1/3  Vérification de l'app"
+else
+    print "1/3  Téléchargement et vérification de l'app"
+    curl -fsSL --proto '=https' --proto-redir '=https' -o "$TEMP/dossier.zip" "$ORIGINE" || stop "Le téléchargement a échoué. Vérifie ta connexion, puis réessaie."
+    ditto -x -k "$TEMP/dossier.zip" "$TEMP"
+    ARCHIVE="$TEMP/Encoche/Encoche.zip"
+fi
+ditto -x -k "$ARCHIVE" "$TEMP/app"
 NOUVELLE="$TEMP/app/Encoche.app"
 codesign --verify --strict --deep "$NOUVELLE" 2>/dev/null || stop "Le fichier est abîmé ou a été modifié. Télécharge-le de nouveau."
 xattr -dr com.apple.quarantine "$NOUVELLE" 2>/dev/null || true
@@ -66,3 +77,6 @@ rm -rf "$APP"
 mv "$NOUVELLE" "$APP"
 open "$APP"
 print "\n✓ Encoche est installée. À la première ouverture, macOS demande quelques autorisations : accepte celles que tu veux."
+}
+SCRIPT="$0"
+installer

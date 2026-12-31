@@ -11,17 +11,17 @@ L'encoche du MacBook devient une petite Dynamic Island : musique en cours, volum
 
 ## Installer
 
-1. Ouvre la [dernière version](../../releases/latest) et télécharge **Encoche.zip**. Si ton navigateur ne l'a pas ouvert tout seul, double-clique dessus : tu obtiens un dossier **Encoche**.
-2. Ouvre l'app **Terminal**, colle cette ligne et appuie sur Entrée :
+1. Ouvre l'app **Terminal**, colle cette ligne et appuie sur Entrée :
 
    ```bash
-   zsh ~/Downloads/Encoche/installer.sh
+   zsh -c "$(curl -fsSL https://raw.githubusercontent.com/JuiceMat/why-mac-got-a-notch-if-we-aint-usin-it/main/installer.sh)"
    ```
 
-   Le dossier est ailleurs ? Tape `zsh` suivi d'un espace, glisse le fichier `installer.sh` dans la fenêtre, puis appuie sur Entrée.
-3. Si macOS parle de la clé « Encoche », entre le mot de passe de ta session, puis clique sur **Toujours autoriser**.
+2. Si macOS parle de la clé « Encoche », entre le mot de passe de ta session, puis clique sur **Toujours autoriser**.
 
-Encoche s'ouvre toute seule : une petite note de musique apparaît dans la barre des menus.
+C'est tout : la ligne télécharge l'app, l'installe et l'ouvre. Une petite note de musique apparaît dans la barre des menus.
+
+**Tu préfères lire avant de lancer ?** Le script est [ici](installer.sh). Tu peux aussi télécharger **Encoche.zip** depuis la [dernière version](../../releases/latest), l'ouvrir, puis lancer `zsh ~/Downloads/Encoche/installer.sh`.
 
 ## Ton certificat à toi
 
@@ -61,7 +61,7 @@ L'app s'ouvre toute seule au démarrage du Mac. Pour changer ça ou la quitter, 
 
 ## Mettre à jour
 
-Supprime l'ancien dossier **Encoche** de tes téléchargements, puis refais l'installation. Ton certificat et tes réglages sont gardés.
+Colle de nouveau la ligne d'installation. Ton certificat et tes réglages sont gardés.
 
 ## Désinstaller
 
