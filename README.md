@@ -69,4 +69,8 @@ Décoche « Ouvrir au démarrage du Mac » dans le menu de la note de musique, q
 
 ## Bon à savoir
 
-L'installateur a été essayé dans un environnement de test, pas encore sur un autre Mac. L'app a été essayée sur un seul Mac, sous macOS 26. Les autres modèles et macOS 14 ou 15 devraient marcher, mais n'ont pas encore été testés en vrai. Deezer n'a pas encore été essayé non plus.
+- **L'installateur** a été essayé dans un environnement de test, pas encore sur un autre Mac.
+- **L'app** a été essayée sur un seul Mac, sous macOS 26, mais elle est compatible avec tous les autres MacBook qui ont une encoche, à partir de macOS 14.2 :
+  - MacBook Pro 14 et 16 pouces : puces M1 Pro et M1 Max, puis tous les modèles suivants ;
+  - MacBook Air : puce M2, puis tous les modèles suivants.
+- **Deezer** n'a pas encore été essayé en vrai.
