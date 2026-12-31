@@ -67,19 +67,6 @@ Colle de nouveau la ligne d'installation. Ton certificat et tes réglages sont g
 
 Décoche « Ouvrir au démarrage du Mac » dans le menu de la note de musique, quitte Encoche, puis mets-la à la corbeille. Tu peux aussi supprimer le certificat « Encoche » dans l'app Trousseaux d'accès.
 
-## Construire l'app soi-même
-
-Il faut les outils d'Apple, sans Xcode (`xcode-select --install`), puis :
-
-```bash
-./build.sh
-```
-
-L'app est créée dans `build/Encoche.app`. Elle est signée avec ton certificat « Encoche », créé par l'installateur. Si tu n'en as pas, macOS redemande les autorisations à chaque nouvelle version.
-
-- `./build.sh demo` : une version d'essai à part, avec de faux morceaux.
-- `./build.sh partage` : le fichier à donner, dans `build/partage/Encoche.zip`.
-
 ## Bon à savoir
 
 L'installateur a été essayé dans un environnement de test, pas encore sur un autre Mac. L'app a été essayée sur un seul Mac, sous macOS 26. Les autres modèles et macOS 14 ou 15 devraient marcher, mais n'ont pas encore été testés en vrai. Deezer n'a pas encore été essayé non plus.
