@@ -14,6 +14,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         notch.menuBar.start()
         LoginItem.setUpOnce()
         addStatusItem()
+        Shortcut.register { [notch] in notch.toggle() }
         observeSleep()
         volumeWatcher = music.$items.sink { [volumes] in volumes.follow($0) }
         music.start()
@@ -26,6 +27,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     private func addStatusItem() {
         let menu = NSMenu()
+        // Rappelle le raccourci, qui marche aussi menu fermé.
+        let toggle = menu.addItem(withTitle: "Ouvrir ou fermer l'encoche", action: #selector(toggleNotch), keyEquivalent: "e")
+        toggle.keyEquivalentModifierMask = [.control, .command]
+        toggle.target = self
+        menu.addItem(.separator())
         let item = menu.addItem(withTitle: "Ranger si les menus passent dessous", action: #selector(toggleMenuBar), keyEquivalent: "")
         item.target = self
         item.state = notch.menuBar.isEnabled ? .on : .off
@@ -38,6 +44,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         statusItem?.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "Encoche")
         statusItem?.menu = menu
     }
+
+    @objc private func toggleNotch() { notch.toggle() }
 
     @objc private func toggleMenuBar(_ item: NSMenuItem) {
         notch.menuBar.isEnabled.toggle()

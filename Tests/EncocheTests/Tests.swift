@@ -99,6 +99,16 @@ private func state(_ id: String, _ change: (inout MediaLink.State) -> Void = { _
     #expect(ended == [0], "une seule fin, celle du dernier")
 }
 
+@Test @MainActor func shortcutKeepsTheNotchOpen() async throws {
+    let notch = NotchController(music: MusicController(), batteries: BatteryMonitor(), sound: SoundController(),
+                                volumes: VolumeController(isInert: true), shelf: Shelf(defaults: nil))
+    notch.toggle()
+    try await Task.sleep(for: .milliseconds(800))
+    #expect(notch.state.phase == .open, "la souris est ailleurs, elle reste ouverte")
+    notch.toggle()
+    #expect(notch.state.phase == .closed)
+}
+
 @MainActor private func wait(_ isDone: () -> Bool) async throws {
     for _ in 0..<100 where !isDone() { try await Task.sleep(for: .milliseconds(50)) }
     #expect(isDone())

@@ -40,6 +40,8 @@ final class NotchController {
     private var toleratedHeight: CGFloat = 0
     /// Ouverte par des fichiers en cours de glissement : le bouton est enfoncé, mais ce n'est pas pour elle.
     private var isReceiving = false
+    /// Ouverte au clavier : la souris est ailleurs, et ne la referme qu'après être passée dessus ou avoir cliqué à côté.
+    private var isHeldOpen = false
 
     private var tuckReasons: Set<TuckReason> = [] { didSet { state.wantsTuck = !tuckReasons.isEmpty } }
     private var tuckTimer: Timer?
@@ -197,7 +199,12 @@ final class NotchController {
             return
         }
         let size = state.size, isInside = area(size, margin: 8).contains(mouse)
-        if isInside { toleratedHeight = 0 }
+        if isInside { (toleratedHeight, isHeldOpen) = (0, false) }
+        if isHeldOpen {
+            // Un clic peut tenir entre deux relevés de la souris.
+            if CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: .leftMouseDown) < 0.15 { close() }
+            return
+        }
         // Bouton enfoncé : on est peut-être en train de faire glisser la barre de progression.
         let isPressed = NSEvent.pressedMouseButtons != 0
         if !isPressed { isReceiving = false }
@@ -257,12 +264,27 @@ final class NotchController {
         followMouse()
     }
 
+    /// Raccourci clavier.
+    func toggle() {
+        guard state.phase != .open else { return close() }
+        guard !state.isOffscreen else { return }
+        noteUse()
+        phaseTimer?.invalidate()
+        waitsForExit = false
+        isHeldOpen = true
+        state.resetPages()
+        toleratedHeight = 0
+        panel.ignoresMouseEvents = false
+        open()
+    }
+
     func close() {
         phaseTimer?.invalidate()
         mouseTimer?.invalidate()
         state.phase = .closed
         state.isTargeted = false
         isReceiving = false
+        isHeldOpen = false
         panel.ignoresMouseEvents = true
         noteUse()
         // Une fois la fermeture finie, et sans annoncer un titre qui jouait déjà.

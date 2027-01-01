@@ -53,6 +53,7 @@ Ne le supprime pas tant que tu utilises Encoche, sinon macOS te redemandera tout
 
 - **Ouvrir :** passe la souris sur l'encoche.
 - **Changer de page :** glisse à deux doigts vers la gauche ou la droite. Il y a Lecture, Sources, Sortie et Étagère.
+- **Au clavier :** Contrôle + Commande + E ouvre et ferme l'encoche, dans toutes les apps.
 - **Minuteur :** en bas de la page Sortie. Le temps restant s'affiche à côté de l'encoche fermée. Il s'arrête si tu quittes Encoche.
 - **Ranger ou ressortir l'encoche :** double-clique dessus.
 - **Garder un fichier :** glisse-le sur l'encoche, puis ressors-le où tu veux. Il ne bouge pas de son dossier d'origine.
