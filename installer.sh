@@ -73,8 +73,14 @@ codesign --force --sign "$IDENTITE" --options runtime "$NOUVELLE/Contents/Resour
 chmod -R go+rX "$NOUVELLE"
 
 pkill -f "^$APP/Contents/MacOS/Encoche" && sleep 1 || true
-rm -rf "$APP"
-mv "$NOUVELLE" "$APP"
+# L'ancienne app est gardée jusqu'à ce que la nouvelle soit en place.
+ANCIENNE="$TEMP/ancienne.app"
+[[ ! -e $APP ]] || mv "$APP" "$ANCIENNE"
+mv "$NOUVELLE" "$APP" || {
+    rm -rf "$APP"
+    [[ ! -e $ANCIENNE ]] || mv "$ANCIENNE" "$APP"
+    stop "L'installation a échoué. L'ancienne version, s'il y en avait une, a été remise en place."
+}
 open "$APP"
 print "\n✓ Encoche est installée. À la première ouverture, macOS demande quelques autorisations : accepte celles que tu veux."
 }

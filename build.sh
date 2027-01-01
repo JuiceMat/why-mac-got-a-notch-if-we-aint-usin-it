@@ -2,9 +2,22 @@
 # Compile l'app et crée build/Encoche.app.
 # `./build.sh demo` crée à part « Encoche Démo.app », pour les essais : elle a ses propres réglages et autorisations.
 # `./build.sh partage` crée build/partage/Encoche.zip, à donner : l'app sans certificat et l'installateur, qui la signe avec celui de chaque Mac.
+# `./build.sh test` lance les tests.
 # Un fichier « identifiant.local » (jamais publié) donne un autre identifiant à l'app de ce Mac. Le changer fait perdre réglages et autorisations.
 set -e
 cd "${0:A:h}"
+
+if [[ $1 == test ]]; then
+    mkdir -p .build/test
+    clang -fobjc-arc -Wall -framework Foundation -o .build/test/medialink Tests/MediaLinkTests.m
+    .build/test/medialink
+    # Sans Xcode, Swift ne trouve pas tout seul ses outils de test.
+    DEV=$(xcode-select -p)/Library/Developer
+    FLAGS=()
+    [[ -d $DEV/Frameworks/Testing.framework ]] && FLAGS=(-Xswiftc -F$DEV/Frameworks -Xlinker -rpath -Xlinker $DEV/Frameworks -Xlinker -rpath -Xlinker $DEV/usr/lib)
+    exec swift test --scratch-path .build/test --disable-xctest $FLAGS
+fi
+
 APP=build/Encoche.app
 OPTIONS=(-c release)
 if [[ $1 == demo ]]; then

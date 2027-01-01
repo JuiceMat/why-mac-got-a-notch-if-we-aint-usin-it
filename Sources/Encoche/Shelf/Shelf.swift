@@ -11,9 +11,10 @@ struct ShelfItem: Identifiable, Equatable {
     /// Sur un disque débranché, par exemple.
     var isMissing = false
 
-    var name: String { FileManager.default.displayName(atPath: url.path) }
+    /// Retenu une fois lu : le redemander à un disque qui ne répond plus bloquerait l'affichage.
+    var name: String
 
-    static func == (a: Self, b: Self) -> Bool { a.id == b.id && a.url == b.url && a.image === b.image && a.isMissing == b.isMissing }
+    static func == (a: Self, b: Self) -> Bool { a.id == b.id && a.url == b.url && a.name == b.name && a.image === b.image && a.isMissing == b.isMissing }
 }
 
 /// Fichiers gardés à portée de main, retenus d'un lancement à l'autre.
@@ -76,21 +77,24 @@ final class Shelf: ObservableObject {
         guard !items.isEmpty else { return }
         let current = items.map { ($0.id, $0.bookmark) }
         queue.async { [weak self] in
-            let states = current.map { ($0.0, Self.locate($0.1)) }
+            let states = current.map { id, bookmark in
+                let found = Self.locate(bookmark)
+                return (id, found, found.url.map(Self.name))
+            }
             DispatchQueue.main.async { self?.update(states) }
         }
     }
 
-    private func update(_ states: [(UUID, (state: FileState, url: URL?))]) {
+    private func update(_ states: [(UUID, (state: FileState, url: URL?), name: String?)]) {
         var new = items
-        for (id, found) in states {
+        for (id, found, name) in states {
             guard let i = new.firstIndex(where: { $0.id == id }) else { continue }
             if found.state == .gone {
                 new.remove(at: i)
                 continue
             }
             new[i].isMissing = found.state == .missing
-            if let url = found.url { new[i].url = url }
+            if let url = found.url, let name { (new[i].url, new[i].name) = (url, name) }
         }
         guard new != items else { return }
         items = new
@@ -116,8 +120,10 @@ final class Shelf: ObservableObject {
         return isUnplugged ? (.missing, url) : (.gone, nil)
     }
 
+    private static func name(_ url: URL) -> String { FileManager.default.displayName(atPath: url.path) }
+
     private static func item(_ url: URL, _ bookmark: Data, isMissing: Bool) -> ShelfItem {
-        ShelfItem(id: UUID(), url: url, bookmark: bookmark, image: NSWorkspace.shared.icon(forFile: url.path).reduced(to: [imageSide]), isMissing: isMissing)
+        ShelfItem(id: UUID(), url: url, bookmark: bookmark, image: NSWorkspace.shared.icon(forFile: url.path).reduced(to: [imageSide]), isMissing: isMissing, name: name(url))
     }
 
     /// L'aperçu du Finder remplace l'icône dès qu'il est prêt.

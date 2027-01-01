@@ -44,7 +44,9 @@ static double finite(id number) {
 static NSString *text(id value) {
     if (![value isKindOfClass:NSString.class]) return @"";
     NSString *s = value;
-    return s.length <= 1000 ? s : [s substringToIndex:[s rangeOfComposedCharacterSequenceAtIndex:1000].location];
+    if (s.length > 1000) s = [s substringToIndex:[s rangeOfComposedCharacterSequenceAtIndex:1000].location];
+    // Un demi-caractère (emoji coupé par la page) rendrait illisible le compte rendu de toutes les sources.
+    return [s stringByReplacingOccurrencesOfString:@"[\\uD800-\\uDFFF]" withString:@"\uFFFD" options:NSRegularExpressionSearch range:NSMakeRange(0, s.length)];
 }
 
 /// Au-delà, ce n'est pas une pochette.

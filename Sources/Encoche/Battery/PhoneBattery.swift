@@ -17,6 +17,8 @@ final class PhoneBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private static let info = CBUUID(string: "180A"), model = CBUUID(string: "2A24")
     private static let savedKey = "phoneIdentifier"
     private static let interval: TimeInterval = 300
+    /// Sans nouvelles de l'iPhone retenu pendant ce temps, on en cherche un autre : il a pu être remplacé.
+    private static let patience: TimeInterval = 30 * 60
 
     private var central: CBCentralManager!
     /// Appareil en cours de lecture, ou attendu.
@@ -68,8 +70,15 @@ final class PhoneBattery: NSObject, CBCentralManagerDelegate, CBPeripheralDelega
     private func look() {
         if let savedID, let known = central.retrievePeripherals(withIdentifiers: [savedID]).first {
             // Reste en attente sans rien coûter, et aboutit quand l'iPhone arrive à portée.
-            return connect(known)
+            connect(known)
+            return wait(Self.patience, tolerance: 60) { [weak self] in self?.search() }
         }
+        search()
+    }
+
+    private func search() {
+        cancel()
+        guard central.state == .poweredOn else { return }
         central.scanForPeripherals(withServices: nil)
         wait(15) { [weak self] in self?.finish("aucun iPhone trouvé") }
     }

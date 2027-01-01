@@ -2,7 +2,7 @@ import AppKit
 
 let app = NSApplication.shared
 #if DEMO
-let delegate: NSApplicationDelegate = Demo.requested ?? VolumeCheck(CommandLine.arguments) ?? AppDelegate()
+let delegate: NSApplicationDelegate = Demo.requested ?? AppDelegate()
 #else
 let delegate: NSApplicationDelegate = AppDelegate()
 #endif

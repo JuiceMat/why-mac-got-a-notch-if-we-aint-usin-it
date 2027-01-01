@@ -4,5 +4,5 @@ import PackageDescription
 let package = Package(
     name: "Encoche",
     platforms: [.macOS("14.2")],
-    targets: [.executableTarget(name: "Encoche")]
+    targets: [.executableTarget(name: "Encoche"), .testTarget(name: "EncocheTests", dependencies: ["Encoche"])]
 )

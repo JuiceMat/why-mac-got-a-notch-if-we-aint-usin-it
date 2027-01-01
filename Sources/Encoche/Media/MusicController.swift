@@ -41,7 +41,7 @@ final class MusicController: ObservableObject {
 
     // MARK: Sources
 
-    private func apply(_ snapshot: MediaLink.Snapshot) {
+    func apply(_ snapshot: MediaLink.Snapshot) {
         guard !isAsleep else { return }
         activeID = snapshot.active
         let known = Dictionary(uniqueKeysWithValues: items.enumerated().map { ($1.id, (order: $0, item: $1)) })
