@@ -15,14 +15,14 @@ struct CountdownRow: View {
             if let interval = countdown.interval {
                 Text(timerInterval: interval, countsDown: true).font(.system(size: 15, weight: .semibold).monospacedDigit())
                 Spacer(minLength: 0)
-                pill("+1", "Ajouter 1 minute") { countdown.add(minutes: 1) }
-                pill("+5", "Ajouter 5 minutes") { countdown.add(minutes: 5) }
-                pill("Arrêter", "Arrêter le minuteur", action: countdown.stop)
+                PillButton(title: "+1") { countdown.add(minutes: 1) }.accessibilityLabel("Ajouter 1 minute")
+                PillButton(title: "+5") { countdown.add(minutes: 5) }.accessibilityLabel("Ajouter 5 minutes")
+                PillButton(title: "Arrêter", action: countdown.stop).accessibilityLabel("Arrêter le minuteur")
             } else {
                 Text("Minuteur").font(.system(size: 13))
                 Spacer(minLength: 0)
                 ForEach([1, 5, 10, 30], id: \.self) { minutes in
-                    pill("\(minutes) min", "Minuteur de \(minutes) min") { countdown.add(minutes: Double(minutes)) }
+                    PillButton(title: "\(minutes) min") { countdown.add(minutes: Double(minutes)) }.accessibilityLabel("Minuteur de \(minutes) min")
                 }
             }
         }
@@ -30,17 +30,5 @@ struct CountdownRow: View {
         .foregroundStyle(.primary)
         .padding(.horizontal, 8)
         .frame(height: PageLayout.countdownRow)
-    }
-
-    private func pill(_ title: String, _ label: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Text(title)
-                .font(.system(size: 11, weight: .medium))
-                .padding(.horizontal, 9)
-                .frame(height: 24)
-                .background(.primary.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(PressStyle())
-        .accessibilityLabel(label)
     }
 }

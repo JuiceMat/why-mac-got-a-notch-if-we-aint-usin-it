@@ -64,6 +64,7 @@ final class NotchController {
         drop.onDrop = { [weak self] in self?.filesDropped($0) }
 
         batteries.onAlert = { [weak self] in self?.announce($0) }
+        batteries.onPlug = { [weak self] in self?.chargerPlugged() }
         countdown.onEnd = { [weak self] in self?.countdownEnded($0) }
         music.onNewTrack = { [weak self] in self?.peek() }
         menuBar.coveredZones = { [weak self] in self?.wingZones }
@@ -163,11 +164,7 @@ final class NotchController {
 
     private func hovered() {
         guard !waitsForExit, state.phase != .open, state.phase != .hover else { return }
-        noteUse()
-        state.resetPages()
-        toleratedHeight = 0
-        // Dès maintenant, pour ne pas perdre le premier clic d'un double-clic rapide.
-        panel.ignoresMouseEvents = false
+        prepareToOpen()
         // Petit délai pour ne pas s'ouvrir quand la souris ne fait que passer.
         show(.hover, for: 0.14) { [self] in area(state.size).contains(NSEvent.mouseLocation) ? open() : close() }
     }
@@ -227,13 +224,8 @@ final class NotchController {
             if state.page != .shelf { state.go(to: .shelf) }
             return
         }
-        noteUse()
-        phaseTimer?.invalidate()
-        waitsForExit = false
         isReceiving = true
-        state.place(.shelf)
-        toleratedHeight = 0
-        panel.ignoresMouseEvents = false
+        prepareToOpen(on: .shelf)
         open()
     }
 
@@ -255,7 +247,17 @@ final class NotchController {
         phaseTimer = .once(after: duration, next)
     }
 
+    private func prepareToOpen(on page: Page? = nil) {
+        noteUse()
+        if let page { state.place(page) } else { state.resetPages() }
+        toleratedHeight = 0
+        // Dès maintenant, pour ne pas perdre le premier clic d'un double-clic rapide.
+        panel.ignoresMouseEvents = false
+    }
+
     private func open() {
+        phaseTimer?.invalidate()
+        waitsForExit = false
         NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now)
         state.phase = .open
         music.refreshIfNeeded()
@@ -268,13 +270,8 @@ final class NotchController {
     func toggle() {
         guard state.phase != .open else { return close() }
         guard !state.isOffscreen else { return }
-        noteUse()
-        phaseTimer?.invalidate()
-        waitsForExit = false
         isHeldOpen = true
-        state.resetPages()
-        toleratedHeight = 0
-        panel.ignoresMouseEvents = false
+        prepareToOpen()
         open()
     }
 
@@ -309,6 +306,13 @@ final class NotchController {
     func announce(_ alert: BatteryAlert) {
         pendingAlerts.append(alert)
         showNextAlert()
+    }
+
+    func chargerPlugged() {
+        // Seulement si l'annonce va suivre : le trait ne doit pas finir dans le vide.
+        guard state.phase == .closed || state.phase == .peek, !music.isAsleep, !state.isOffscreen, let screen = panel.screen?.frame,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        ChargeTrail.play(on: screen, to: area(state.size))
     }
 
     private func countdownEnded(_ minutes: Int) {

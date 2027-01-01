@@ -56,23 +56,12 @@ struct ShelfPage: View, Equatable {
                 .background(.primary.opacity(shelf.items.count > 1 ? 0.12 : 0), in: Capsule())
                 .overlay { if shelf.items.count > 1 { FileDragArea(items: shelf.items, shelf: shelf).help("Glisse d'ici pour sortir tous les fichiers") } }
             Spacer(minLength: 0)
-            pill("AirDrop", "airplayaudio") { shelf.sendByAirDrop(shelf.items) }
-            pill("Vider", "xmark") { shelf.remove(Set(shelf.items.map(\.id))) }
+            PillButton(title: "AirDrop", symbol: "airplayaudio") { shelf.sendByAirDrop(shelf.items) }
+            PillButton(title: "Vider", symbol: "xmark") { shelf.remove(Set(shelf.items.map(\.id))) }
         }
         .foregroundStyle(.primary)
         .padding(.horizontal, 6)
         .frame(height: ShelfLayout.footer)
-    }
-
-    private func pill(_ title: String, _ symbol: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Label(title, systemImage: symbol)
-                .font(.system(size: 11, weight: .medium))
-                .padding(.horizontal, 10)
-                .frame(height: 24)
-                .background(.primary.opacity(0.12), in: Capsule())
-        }
-        .buttonStyle(PressStyle())
     }
 }
 

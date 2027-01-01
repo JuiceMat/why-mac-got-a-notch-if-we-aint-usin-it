@@ -38,6 +38,27 @@ struct PlayButton: View {
     }
 }
 
+/// Petit bouton en gélule, avec ou sans icône.
+struct PillButton: View {
+    let title: String
+    var symbol: String?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if let symbol { Image(systemName: symbol) }
+                Text(title)
+            }
+            .font(.system(size: 11, weight: .medium))
+            .padding(.horizontal, symbol == nil ? 9 : 10)
+            .frame(height: 24)
+            .background(.primary.opacity(0.12), in: Capsule())
+        }
+        .buttonStyle(PressStyle())
+    }
+}
+
 /// Le bouton s'enfonce sous le clic.
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {

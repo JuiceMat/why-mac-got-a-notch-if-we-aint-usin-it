@@ -93,7 +93,8 @@ final class Demo: NSObject, NSApplicationDelegate {
             let info: [String: Any] = ["Current Capacity": scene == "charge" ? 62 : 20, "Max Capacity": 100, "Time to Full Charge": 80, "Time to Empty": 41,
                                        "Is Charging": scene == "charge", "Power Source State": scene == "charge" ? "AC Power" : "Battery Power"]
             let mac = MacBattery(info)!
-            after(0.8) { [self] in notch.announce(BatteryAlert(device: mac.device, reason: scene == "charge" ? .charging : .low, detail: mac.message)) }
+            if scene == "charge" { after(0.8) { [self] in notch.chargerPlugged() } }
+            after(0.8 + ChargeTrail.duration) { [self] in notch.announce(BatteryAlert(device: mac.device, reason: scene == "charge" ? .charging : .low, detail: mac.message)) }
         case "lowphone":
             var low = phone
             low.percent = 18

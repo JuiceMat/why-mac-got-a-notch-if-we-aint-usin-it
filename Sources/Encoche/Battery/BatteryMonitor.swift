@@ -5,6 +5,8 @@ import notify
 final class BatteryMonitor: ObservableObject {
     @Published var devices: [DeviceBattery] = []
     var onAlert: ((BatteryAlert) -> Void)?
+    /// Le chargeur vient d'être branché ; l'annonce suit.
+    var onPlug: (() -> Void)?
 
     /// Écran éteint : personne ne regarde, on laisse le Bluetooth et le processeur tranquilles.
     var isAsleep = false {
@@ -83,7 +85,8 @@ final class BatteryMonitor: ObservableObject {
         } else if let old, new.isPlugged, !old.isPlugged {
             // macOS met un instant à savoir si la batterie se charge vraiment.
             plugTimer?.invalidate()
-            plugTimer = .once(after: 1.2) { [weak self] in
+            onPlug?()
+            plugTimer = .once(after: ChargeTrail.duration) { [weak self] in
                 guard let mac = MacBattery.read(), mac.isPlugged else { return }
                 self?.alert(mac.device, .charging, mac.message)
             }

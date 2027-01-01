@@ -56,9 +56,7 @@ struct NotchView: View {
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: music.track?.key)
         .animation(.spring(response: 0.5, dampingFraction: 0.85), value: state.isTucked)
         .animation(.easeInOut(duration: 0.45), value: music.artwork)
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: state.sourceCount)
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: state.outputCount)
-        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: state.shelfCount)
+        .animation(.spring(response: 0.38, dampingFraction: 0.86), value: [state.sourceCount, state.outputCount, state.shelfCount])
         .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.hasCountdown)
         // Peu amortie : l'encoche rebondit comme un élastique.
         .animation(.spring(response: 0.34, dampingFraction: state.stretch > 0 ? 0.6 : 0.42), value: state.stretch)
