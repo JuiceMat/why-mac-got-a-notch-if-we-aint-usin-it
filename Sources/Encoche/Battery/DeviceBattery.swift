@@ -15,7 +15,7 @@ struct DeviceBattery: Identifiable, Equatable {
 }
 
 struct BatteryAlert: Equatable {
-    enum Reason { case connected, nearby, low, charging }
+    enum Reason { case connected, nearby, low, charging, countdown }
     var device: DeviceBattery
     var reason: Reason
     var date = Date()
@@ -28,7 +28,13 @@ struct BatteryAlert: Equatable {
         case .low: "Batterie faible"
         case .nearby: "À proximité"
         case .charging: "En charge"
+        case .countdown: "Terminé"
         case .connected: device.casePercent.map { "Boîtier \($0) %" } ?? "Prêts"
         }
+    }
+
+    /// Le minuteur emprunte l'annonce des batteries, sans l'anneau.
+    static func countdown(_ minutes: Int) -> BatteryAlert {
+        BatteryAlert(device: DeviceBattery(id: "minuteur", name: "Minuteur terminé", symbol: "timer", percent: 100), reason: .countdown, detail: "\(minutes) min")
     }
 }

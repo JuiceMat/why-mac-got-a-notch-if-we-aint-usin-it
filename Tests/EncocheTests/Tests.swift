@@ -81,6 +81,24 @@ private func state(_ id: String, _ change: (inout MediaLink.State) -> Void = { _
     try await wait { shelf.items.first?.name.hasPrefix("nouveau") == true }
 }
 
+@Test @MainActor func countdownExtendsStopsAndEnds() async throws {
+    let countdown = Countdown()
+    var ended: [Int] = []
+    countdown.onEnd = { ended.append($0) }
+    countdown.add(minutes: 0.005)
+    countdown.add(minutes: 1)
+    try await Task.sleep(for: .milliseconds(600))
+    #expect(countdown.interval != nil && ended.isEmpty, "rallongé, il ne finit pas à l'ancienne heure")
+    countdown.stop()
+    #expect(countdown.interval == nil)
+
+    countdown.add(minutes: 0.005)
+    countdown.stop()
+    countdown.add(minutes: 0.01)
+    try await wait { countdown.interval == nil }
+    #expect(ended == [0], "une seule fin, celle du dernier")
+}
+
 @MainActor private func wait(_ isDone: () -> Bool) async throws {
     for _ in 0..<100 where !isDone() { try await Task.sleep(for: .milliseconds(50)) }
     #expect(isDone())

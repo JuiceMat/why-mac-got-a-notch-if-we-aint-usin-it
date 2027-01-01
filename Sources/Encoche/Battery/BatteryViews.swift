@@ -14,6 +14,7 @@ struct BatteryAlertView: View {
         switch alert.reason {
         case .low: AnyShapeStyle(.red)
         case .charging: AnyShapeStyle(.green)
+        case .countdown: AnyShapeStyle(.orange)
         case .connected, .nearby: AnyShapeStyle(.white.opacity(0.65))
         }
     }
@@ -32,17 +33,19 @@ struct BatteryAlertView: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            BatteryRing(device: alert.device, isFilled: hasAppeared) {
-                Text("\(alert.device.percent)").font(.system(size: 13, weight: .semibold).monospacedDigit())
+            if alert.reason != .countdown {
+                BatteryRing(device: alert.device, isFilled: hasAppeared) {
+                    Text("\(alert.device.percent)").font(.system(size: 13, weight: .semibold).monospacedDigit())
+                }
+                .frame(width: 38, height: 38)
             }
-            .frame(width: 38, height: 38)
         }
         .foregroundStyle(.white)
         .padding(.horizontal, 20)
         .frame(width: AlertLayout.width, height: AlertLayout.height)
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.25)) { hasAppeared = true } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(alert.device.name), \(alert.message), \(alert.device.percent) %")
+        .accessibilityLabel("\(alert.device.name), \(alert.message)" + (alert.reason == .countdown ? "" : ", \(alert.device.percent) %"))
     }
 }
 

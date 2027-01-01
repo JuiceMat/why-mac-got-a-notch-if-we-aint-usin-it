@@ -35,6 +35,8 @@ final class NotchState: ObservableObject {
     // Ce que contiennent les pages, pour connaître leur hauteur.
     @Published var hasTrack = false
     @Published var hasBatteries = false
+    /// Un minuteur tourne.
+    @Published var hasCountdown = false
     @Published var sourceCount = 0
     @Published var outputCount = 0
     @Published var shelfCount = 0
@@ -49,8 +51,8 @@ final class NotchState: ObservableObject {
 
     /// Rangée derrière l'encoche physique. Jamais pendant le survol, un titre ou une fois ouverte.
     var isTucked: Bool { wantsTuck && (phase == .closed || phase == .alert) }
-    /// La pochette et les vagues dépassent de l'encoche physique.
-    private var hasWings: Bool { hasTrack && !isTucked }
+    /// La pochette et les vagues, ou le minuteur, dépassent de l'encoche physique.
+    private var hasWings: Bool { (hasTrack || hasCountdown) && !isTucked }
 
     /// L'encoche se tend vers les fichiers, puis se contracte en les avalant.
     var stretch: CGFloat { phase != .open || NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? 0 : isTargeted ? 1 : isGulping ? -0.9 : 0 }

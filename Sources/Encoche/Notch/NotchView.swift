@@ -7,6 +7,7 @@ struct NotchView: View {
     let sound: SoundController
     let volumes: VolumeController
     let shelf: Shelf
+    @ObservedObject var countdown: Countdown
 
     @Environment(\.colorScheme) private var systemScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -58,6 +59,7 @@ struct NotchView: View {
         .animation(.spring(response: 0.38, dampingFraction: 0.86), value: state.sourceCount)
         .animation(.spring(response: 0.38, dampingFraction: 0.86), value: state.outputCount)
         .animation(.spring(response: 0.38, dampingFraction: 0.86), value: state.shelfCount)
+        .animation(.spring(response: 0.4, dampingFraction: 0.85), value: state.hasCountdown)
         // Peu amortie : l'encoche rebondit comme un élastique.
         .animation(.spring(response: 0.34, dampingFraction: state.stretch > 0 ? 0.6 : 0.42), value: state.stretch)
         .task(id: state.phase) { await prepare() }
@@ -89,12 +91,17 @@ struct NotchView: View {
             if let track = music.track {
                 Travellers(track: track, artwork: music.artwork, accent: accent, artworkWidth: artworkWidth, isExpanded: showsPlayer,
                            edge: state.phase == .peek || state.phase == .alert ? 16 : 10, notchHeight: state.notch.height,
-                           hasWaves: track.isPlaying && !music.isAsleep && !state.isTucked && !state.isOffscreen, isBackward: { music.isGoingBack })
+                           showsWaves: isOpen || countdown.interval == nil, hasWaves: track.isPlaying && !music.isAsleep && !state.isTucked && !state.isOffscreen, isBackward: { music.isGoingBack })
                     // Glissent derrière l'encoche physique quand elle se range.
                     .opacity(state.isTucked || isParked ? 0 : 1)
                     .frame(width: state.size.width, height: state.size.height, alignment: .top)
                     // Ouvertes, elles font partie de la page du lecteur.
                     .modifier(PagePlacement(page: .player, position: showsPlayer ? state.position : 0))
+                    .transition(.opacity)
+            }
+            if !isOpen, !state.isTucked, let interval = countdown.interval {
+                CountdownWings(interval: interval, hasArtwork: music.track != nil, notchHeight: state.notch.height)
+                    .padding(.horizontal, state.phase == .peek || state.phase == .alert ? 12 : 6)
                     .transition(.opacity)
             }
         }
@@ -138,7 +145,11 @@ struct NotchView: View {
                 .equatable()
                 .padding(.horizontal, PageLayout.margin)
         case .sound:
-            SoundPage(sound: sound).equatable().padding(.horizontal, PageLayout.margin)
+            VStack(spacing: 0) {
+                SoundPage(sound: sound).equatable()
+                CountdownRow(countdown: countdown)
+            }
+            .padding(.horizontal, PageLayout.margin)
         case .shelf:
             ShelfPage(shelf: shelf, isTargeted: state.isTargeted).equatable().padding(.horizontal, PageLayout.margin)
         }
@@ -176,6 +187,8 @@ private struct Travellers: View {
     let isExpanded: Bool
     let edge: CGFloat
     let notchHeight: CGFloat
+    /// Faux quand le minuteur prend leur place.
+    let showsWaves: Bool
     let hasWaves: Bool
     let isBackward: () -> Bool
 
@@ -197,10 +210,32 @@ private struct Travellers: View {
                 .accessibilityLabel("Ouvrir \(track.source.name)")
                 .accessibilityAddTraits(.isButton)
             Spacer()
-            Waves(isAnimating: hasWaves, isProminent: isExpanded, color: accent)
+            Waves(isAnimating: hasWaves && showsWaves, isProminent: isExpanded, color: accent).opacity(showsWaves ? 1 : 0)
         }
         .padding(.horizontal, isExpanded ? PlayerLayout.margin : edge)
         .padding(.top, isExpanded ? notchHeight + PlayerLayout.top : (notchHeight - small) / 2)
+    }
+}
+
+/// Temps restant à droite de l'encoche fermée, à la place des vagues.
+private struct CountdownWings: View {
+    let interval: ClosedRange<Date>
+    let hasArtwork: Bool
+    let notchHeight: CGFloat
+
+    var body: some View {
+        HStack {
+            if !hasArtwork { Image(systemName: "timer").font(.system(size: 13, weight: .semibold)).padding(.leading, 6) }
+            Spacer()
+            Text(timerInterval: interval, countsDown: true)
+                .font(.system(size: 11, weight: .semibold).monospacedDigit())
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .multilineTextAlignment(.trailing)
+                .frame(width: 34, alignment: .trailing)
+        }
+        .foregroundStyle(.orange)
+        .frame(height: notchHeight)
     }
 }
 

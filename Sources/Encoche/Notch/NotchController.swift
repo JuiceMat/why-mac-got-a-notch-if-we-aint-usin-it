@@ -17,6 +17,7 @@ final class NotchController {
     let state = NotchState()
     let panel = NotchPanel(level: 3)
     let menuBar = MenuBarWatcher()
+    let countdown = Countdown()
 
     private let music: MusicController
     private let volumes: VolumeController
@@ -55,12 +56,13 @@ final class NotchController {
         panel.onDoubleClick = { [weak self] in self?.doubleClicked($0) ?? false }
         panel.onScroll = { [weak self] in self?.swipe.handle($0) ?? false }
         panel.contentView = NotchHostingView(
-            rootView: NotchView(state: state, music: music, batteries: batteries, sound: sound, volumes: volumes, shelf: shelf), drop: drop)
+            rootView: NotchView(state: state, music: music, batteries: batteries, sound: sound, volumes: volumes, shelf: shelf, countdown: countdown), drop: drop)
         drop.onEnter = { [weak self] in self?.filesArrived() }
         drop.onExit = { [weak self] in self?.state.isTargeted = false }
         drop.onDrop = { [weak self] in self?.filesDropped($0) }
 
         batteries.onAlert = { [weak self] in self?.announce($0) }
+        countdown.onEnd = { [weak self] in self?.countdownEnded($0) }
         music.onNewTrack = { [weak self] in self?.peek() }
         menuBar.coveredZones = { [weak self] in self?.wingZones }
         menuBar.onChange = { [weak self] in self?.menusOverlap($0) }
@@ -80,6 +82,10 @@ final class NotchController {
         let state = state
         music.$track.map { $0 != nil }.removeDuplicates().sink { [weak self] in
             state.hasTrack = $0
+            if $0 { self?.menuBar.check(isUrgent: true) }
+        }.store(in: &watchers)
+        countdown.$interval.map { $0 != nil }.removeDuplicates().sink { [weak self] in
+            state.hasCountdown = $0
             if $0 { self?.menuBar.check(isUrgent: true) }
         }.store(in: &watchers)
         music.$items.map(\.count).removeDuplicates().sink { state.sourceCount = $0 }.store(in: &watchers)
@@ -102,6 +108,7 @@ final class NotchController {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in self?.placeHoverZone() }
             .store(in: &watchers)
+        state.$hasCountdown.receive(on: DispatchQueue.main).sink { [weak self] _ in self?.placeHoverZone() }.store(in: &watchers)
     }
 
     // MARK: Place à l'écran
@@ -145,7 +152,7 @@ final class NotchController {
 
     /// Ce que l'encoche recouvre de part et d'autre de l'encoche physique, évasement compris.
     private var wingZones: [ClosedRange<CGFloat>]? {
-        guard state.hasTrack else { return nil }
+        guard state.hasTrack || state.hasCountdown else { return nil }
         let half = state.notch.width / 2, wing = NotchState.wing + 6, middle = panel.frame.midX
         return [(middle - half - wing)...(middle - half), (middle + half)...(middle + half + wing)]
     }
@@ -275,17 +282,24 @@ final class NotchController {
         }
     }
 
-    // MARK: Annonces de batterie
+    // MARK: Annonces
 
     func announce(_ alert: BatteryAlert) {
         pendingAlerts.append(alert)
         showNextAlert()
     }
 
-    /// Une annonce à la fois, jamais par-dessus le lecteur ouvert.
-    private func showNextAlert() {
+    private func countdownEnded(_ minutes: Int) {
+        NSSound(named: "Glass")?.play()
+        noteUse()
+        announce(.countdown(minutes))
+    }
+
+    /// Une annonce à la fois, jamais par-dessus le lecteur ouvert. Aussi appelé au réveil.
+    func showNextAlert() {
         guard state.phase == .closed || state.phase == .peek, !music.isAsleep, !state.isOffscreen else { return }
-        pendingAlerts.removeAll { Date().timeIntervalSince($0.date) > 60 }
+        // Un minuteur fini pendant que l'écran dormait reste à annoncer.
+        pendingAlerts.removeAll { $0.reason != .countdown && Date().timeIntervalSince($0.date) > 60 }
         guard !pendingAlerts.isEmpty else { return }
         state.alert = pendingAlerts.removeFirst()
         show(.alert, for: 4) { [self] in
@@ -312,7 +326,7 @@ final class NotchController {
     /// Aussi appelé au réveil : les minuteurs n'avancent pas quand le Mac dort.
     func tuckIfIdle() {
         tuckTimer?.invalidate()
-        guard let track = music.track, !track.isPlaying, !tuckReasons.contains(.idle) else { return }
+        guard let track = music.track, !track.isPlaying, countdown.interval == nil, !tuckReasons.contains(.idle) else { return }
         let remaining = tuckDelay - Date().timeIntervalSince(lastUse)
         if remaining <= 0, state.phase == .closed {
             tuckReasons.insert(.idle)

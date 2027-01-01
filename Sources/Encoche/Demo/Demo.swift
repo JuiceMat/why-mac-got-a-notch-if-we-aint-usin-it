@@ -54,7 +54,7 @@ final class Demo: NSObject, NSApplicationDelegate {
 
     private func load(_ scene: String, artwork: ArtworkAssets?) {
         if ["batteries", "open"].contains(scene) { batteries.devices = [phone, pods] }
-        guard !["empty", "batteries", "lowphone"].contains(scene) else { return }
+        guard !["empty", "batteries", "lowphone", "minuteurseul"].contains(scene) else { return }
         var main = track(MediaSource(.spotify), "Un titre de morceau vraiment très long", "Nom de l'artiste",
                          isPlaying: !["paused", "idle"].contains(scene), skip: .tracks)
         if ["video", "direct"].contains(scene) {
@@ -141,6 +141,19 @@ final class Demo: NSObject, NSApplicationDelegate {
                 after(2.93) { [self] in state.isGulping = false }
             }
             state.phase = .open
+        case "minuteurseul": notch.countdown.add(minutes: 65)
+        case "minuteur", "minuteurouvert":
+            // Fermée avec le temps restant, puis l'annonce de fin à 3 s ; ou ouverte sur sa page.
+            notch.countdown.add(minutes: 25)
+            if scene == "minuteurouvert" {
+                state.place(.sound)
+                state.phase = .open
+            } else {
+                after(3) { [self] in
+                    notch.countdown.stop()
+                    notch.announce(.countdown(25))
+                }
+            }
         case "sources", "son", "pages":
             state.page = scene == "son" ? .sound : scene == "sources" ? .sources : .player
             state.drag(to: state.page.index)

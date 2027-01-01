@@ -12,7 +12,7 @@ enum Page: Int, CaseIterable {
         switch self {
         case .player: "Lecture"
         case .sources: "Sources"
-        case .sound: "Sortie"
+        case .sound: "Sortie et minuteur"
         case .shelf: "Étagère"
         }
     }
@@ -30,6 +30,7 @@ enum PageLayout {
     static let maxSources = 3
     static let outputRow: CGFloat = 40
     static let maxOutputs = 4
+    static let countdownRow: CGFloat = 40
     /// À la place de la liste, quand elle est vide.
     static let message: CGFloat = 50
 
@@ -38,7 +39,7 @@ enum PageLayout {
     }
 
     static func sound(_ count: Int) -> CGFloat {
-        top + CGFloat(min(max(count, 1), maxOutputs)) * outputRow + dots
+        top + CGFloat(min(max(count, 1), maxOutputs)) * outputRow + countdownRow + dots
     }
 }
 

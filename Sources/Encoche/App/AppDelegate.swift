@@ -62,7 +62,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             guard isAsleep != oldValue else { return }
             music.isAsleep = isAsleep
             batteries.isAsleep = isAsleep
-            if !isAsleep { notch.tuckIfIdle() } else if notch.state.phase == .open { notch.close() }
+            if !isAsleep {
+                notch.tuckIfIdle()
+                notch.showNextAlert()
+            } else if notch.state.phase == .open { notch.close() }
         }
     }
 
