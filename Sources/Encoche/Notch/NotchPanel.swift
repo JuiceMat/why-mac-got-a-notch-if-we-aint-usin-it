@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// Fenêtre transparente posée tout en haut de l'écran, par-dessus la barre des menus, sans jamais prendre le focus.
 class OverlayPanel: NSPanel {
@@ -70,4 +71,30 @@ final class HoverZone: OverlayPanel {
         // La sortie ne compte pas ici : l'encoche ouverte vient de prendre le relais.
         override func performDragOperation(_ info: NSDraggingInfo) -> Bool { drop.dropped(info) }
     }
+}
+
+/// Contenu de la fenêtre : la vue SwiftUI, qui reçoit aussi les fichiers glissés.
+final class NotchHostingView: NSHostingView<NotchView> {
+    private let drop: FileDrop
+
+    init(rootView: NotchView, drop: FileDrop) {
+        self.drop = drop
+        super.init(rootView: rootView)
+        safeAreaRegions = []
+        sizingOptions = []
+        registerForDraggedTypes(FileDrop.types)
+    }
+
+    required init(rootView: NotchView) { fatalError() }
+
+    required init?(coder: NSCoder) { fatalError() }
+
+    // Les boutons répondent au premier clic, même si une autre app est au premier plan.
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { drop.entered(info) }
+    override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { drop.operation(for: info) }
+    override func draggingExited(_ info: NSDraggingInfo?) { drop.onExit?() }
+    override func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { true }
+    override func performDragOperation(_ info: NSDraggingInfo) -> Bool { drop.dropped(info) }
 }

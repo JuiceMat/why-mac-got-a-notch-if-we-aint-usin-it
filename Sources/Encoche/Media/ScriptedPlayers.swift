@@ -20,7 +20,8 @@ final class ScriptedPlayers {
                 self?.refresh(player)
             }
         }
-        NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
+        let workspace = NSWorkspace.shared.notificationCenter
+        workspace.addObserver(forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main) { [weak self] note in
             guard let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
                   let player = app.bundleIdentifier.flatMap(Player.init) else { return }
             self?.onAccess?(player, false)
@@ -58,7 +59,8 @@ final class ScriptedPlayers {
         if player state is stopped then return "stopped"
         set t to current track
         set s to character id 31
-        return (player state as text) & s & (name of t) & s & (artist of t) & s & (album of t) & s & (duration of t) & s & (player position) & s & \(player == .spotify ? "(artwork url of t)" : "\"\"")
+        set details to (name of t) & s & (artist of t) & s & (album of t) & s & (duration of t)
+        return (player state as text) & s & details & s & (player position) & s & \(player == .spotify ? "(artwork url of t)" : "\"\"")
         """, on: player) { [weak self] output in
             if let output { self?.read(output, from: player) }
         }
@@ -92,7 +94,9 @@ final class ScriptedPlayers {
         case .spotify:
             // Seule connexion à Internet de l'app, et seulement vers les images de Spotify.
             guard let url = URL(string: url), url.scheme == "https", let host = url.host?.lowercased(),
-                  ["scdn.co", "spotifycdn.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) }) else { return decode(nil, for: track.key) }
+                  ["scdn.co", "spotifycdn.com"].contains(where: { host == $0 || host.hasSuffix("." + $0) }) else {
+                return decode(nil, for: track.key)
+            }
             Self.session.dataTask(with: url) { [weak self] data, _, _ in self?.decode(data, for: track.key) }.resume()
         case .music:
             run("return raw data of artwork 1 of current track", on: .music) { [weak self] output in

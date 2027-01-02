@@ -47,6 +47,7 @@ struct BatteryAlert: Equatable {
 
     /// Le minuteur emprunte l'annonce des batteries, sans l'anneau.
     static func countdown(_ minutes: Int) -> BatteryAlert {
-        BatteryAlert(device: DeviceBattery(id: "minuteur", name: "Minuteur terminé", symbol: "timer", percent: 100), reason: .countdown, detail: "\(minutes) min", hasLevel: false)
+        let timer = DeviceBattery(id: "minuteur", name: "Minuteur terminé", symbol: "timer", percent: 100)
+        return BatteryAlert(device: timer, reason: .countdown, detail: "\(minutes) min", hasLevel: false)
     }
 }

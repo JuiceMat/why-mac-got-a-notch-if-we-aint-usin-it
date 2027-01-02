@@ -37,7 +37,9 @@ struct ShelfPage: View, Equatable {
         VStack(spacing: 0) {
             ScrollView(.vertical, showsIndicators: false) {
                 LazyVGrid(columns: Self.columns, spacing: 0) {
-                    ForEach(shelf.items) { item in Tile(item: item, shelf: shelf).transition(.scale(scale: 0.7).combined(with: .opacity)) }
+                    ForEach(shelf.items) { item in
+                        Tile(item: item, shelf: shelf).transition(.scale(scale: 0.7).combined(with: .opacity))
+                    }
                 }
             }
             .scrollDisabled(ShelfLayout.rows(shelf.items.count) <= ShelfLayout.maxRows)
@@ -54,7 +56,11 @@ struct ShelfPage: View, Equatable {
                 .padding(.horizontal, 10)
                 .frame(height: 24)
                 .background(.primary.opacity(shelf.items.count > 1 ? 0.12 : 0), in: Capsule())
-                .overlay { if shelf.items.count > 1 { FileDragArea(items: shelf.items, shelf: shelf).help("Glisse d'ici pour sortir tous les fichiers") } }
+                .overlay {
+                    if shelf.items.count > 1 {
+                        FileDragArea(items: shelf.items, shelf: shelf).help("Glisse d'ici pour sortir tous les fichiers")
+                    }
+                }
             Spacer(minLength: 0)
             PillButton(title: "AirDrop", symbol: "airplayaudio") { shelf.sendByAirDrop(shelf.items) }
             PillButton(title: "Vider", symbol: "xmark") { shelf.remove(Set(shelf.items.map(\.id))) }

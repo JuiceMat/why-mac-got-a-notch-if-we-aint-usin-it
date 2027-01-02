@@ -57,7 +57,10 @@ struct NotchBody<Content: View>: View, Animatable {
             }
             content.mask(alignment: .top) { outline.transaction { $0.animation = nil } }
             if let wave {
-                AlertWave(shape: shape, color: wave.reason == .charging ? .green : .blue).frame(width: width, height: height).id(wave.date).transition(.opacity)
+                AlertWave(shape: shape, color: wave.reason == .charging ? .green : .blue)
+                    .frame(width: width, height: height)
+                    .id(wave.date)
+                    .transition(.opacity)
             }
         }
     }

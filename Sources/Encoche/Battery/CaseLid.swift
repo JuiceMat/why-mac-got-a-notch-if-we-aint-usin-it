@@ -64,7 +64,8 @@ final class CaseLid: NSObject, CBCentralManagerDelegate {
             guard open.remove(p.identifier) != nil else { return }
             Log.battery.debug("boîtier fermé")
         } else if open.insert(p.identifier).inserted {
-            Log.battery.debug("boîtier ouvert : écouteurs \(signal.percent ?? -1, privacy: .public) %, boîtier \(signal.casePercent ?? -1, privacy: .public) %")
+            let pods = signal.percent ?? -1, box = signal.casePercent ?? -1
+            Log.battery.debug("boîtier ouvert : écouteurs \(pods, privacy: .public) %, boîtier \(box, privacy: .public) %")
         } else { return }
         DispatchQueue.main.async { self.onChange?(signal) }
     }

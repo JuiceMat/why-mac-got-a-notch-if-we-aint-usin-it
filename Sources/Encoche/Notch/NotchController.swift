@@ -1,6 +1,5 @@
 import AppKit
 import Combine
-import SwiftUI
 
 /// Décide quand l'encoche s'ouvre, annonce quelque chose ou se range.
 final class NotchController {
@@ -57,8 +56,8 @@ final class NotchController {
         panel.ignoresMouseEvents = true
         panel.onDoubleClick = { [weak self] in self?.doubleClicked($0) ?? false }
         panel.onScroll = { [weak self] in self?.swipe.handle($0) ?? false }
-        panel.contentView = NotchHostingView(
-            rootView: NotchView(state: state, music: music, batteries: batteries, sound: sound, volumes: volumes, shelf: shelf, countdown: countdown), drop: drop)
+        let view = NotchView(state: state, music: music, batteries: batteries, sound: sound, volumes: volumes, shelf: shelf, countdown: countdown)
+        panel.contentView = NotchHostingView(rootView: view, drop: drop)
         drop.onEnter = { [weak self] in self?.filesArrived() }
         drop.onExit = { [weak self] in self?.state.isTargeted = false }
         drop.onDrop = { [weak self] in self?.filesDropped($0) }
@@ -75,7 +74,8 @@ final class NotchController {
 
     func start() {
         place()
-        NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
+        let screensChanged = NSApplication.didChangeScreenParametersNotification
+        NotificationCenter.default.addObserver(forName: screensChanged, object: nil, queue: .main) { [weak self] _ in
             self?.place()
             // Quand on ouvre le capot ou débranche un écran, macOS peut donner la taille de l'encoche un peu après.
             DispatchQueue.main.asyncAfter(deadline: .now() + 1) { self?.place() }
@@ -95,7 +95,6 @@ final class NotchController {
         music.$items.map(\.count).removeDuplicates().sink { state.sourceCount = $0 }.store(in: &watchers)
         batteries.$devices.map { !$0.isEmpty }.removeDuplicates().sink { state.hasBatteries = $0 }.store(in: &watchers)
         sound.$outputs.map(\.count).removeDuplicates().sink { state.outputCount = $0 }.store(in: &watchers)
-
         shelf.$items.map(\.count).removeDuplicates().sink { state.shelfCount = $0 }.store(in: &watchers)
 
         // Un nouveau morceau, une lecture ou une pause comptent comme une utilisation.
@@ -379,29 +378,4 @@ final class NotchController {
         guard overlaps != tuckReasons.contains(.menus) else { return }
         if overlaps { tuckReasons.insert(.menus) } else { tuckReasons.remove(.menus) }
     }
-}
-
-private final class NotchHostingView: NSHostingView<NotchView> {
-    private let drop: FileDrop
-
-    init(rootView: NotchView, drop: FileDrop) {
-        self.drop = drop
-        super.init(rootView: rootView)
-        safeAreaRegions = []
-        sizingOptions = []
-        registerForDraggedTypes(FileDrop.types)
-    }
-
-    required init(rootView: NotchView) { fatalError() }
-
-    required init?(coder: NSCoder) { fatalError() }
-
-    // Les boutons répondent au premier clic, même si une autre app est au premier plan.
-    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation { drop.entered(info) }
-    override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { drop.operation(for: info) }
-    override func draggingExited(_ info: NSDraggingInfo?) { drop.onExit?() }
-    override func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { true }
-    override func performDragOperation(_ info: NSDraggingInfo) -> Bool { drop.dropped(info) }
 }

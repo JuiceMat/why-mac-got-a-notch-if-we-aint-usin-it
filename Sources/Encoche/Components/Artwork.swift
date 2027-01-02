@@ -28,3 +28,23 @@ struct Artwork: View {
         .clipShape(RoundedRectangle(cornerRadius: radius, style: .continuous))
     }
 }
+
+extension NSImage {
+    /// Une icône d'app contient toutes ses tailles, jusqu'à 1024 pixels : on ne garde que celles qui servent.
+    func reduced(to sides: [CGFloat]) -> NSImage {
+        let image = NSImage(size: NSSize(width: sides.max()!, height: sides.max()!))
+        for side in sides {
+            let pixels = Int(side * 2)
+            guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels, bitsPerSample: 8, samplesPerPixel: 4,
+                                                hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                  let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return self }
+            bitmap.size = NSSize(width: side, height: side)
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels))
+            NSGraphicsContext.restoreGraphicsState()
+            image.addRepresentation(bitmap)
+        }
+        return image
+    }
+}

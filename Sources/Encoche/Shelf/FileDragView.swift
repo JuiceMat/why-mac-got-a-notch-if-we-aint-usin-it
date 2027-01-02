@@ -49,8 +49,8 @@ final class FileDragView: NSView, NSDraggingSource {
             let drag = NSDraggingItem(pasteboardWriter: item.url as NSURL)
             // Plusieurs fichiers : légèrement décalés, comme une pile.
             let size = item.image.size, shift = CGFloat(min(i, 4)) * 5
-            drag.setDraggingFrame(NSRect(x: mouse.x - size.width / 2 + shift, y: mouse.y - size.height / 2 - shift, width: size.width, height: size.height),
-                                  contents: item.image)
+            let origin = NSPoint(x: mouse.x - size.width / 2 + shift, y: mouse.y - size.height / 2 - shift)
+            drag.setDraggingFrame(NSRect(origin: origin, size: size), contents: item.image)
             return drag
         }
         beginDraggingSession(with: dragged, event: event, source: self).draggingFormation = present.count > 1 ? .pile : .none
@@ -74,7 +74,8 @@ final class FileDragView: NSView, NSDraggingSource {
         guard items.count == 1 else { return nil }
         let menu = NSMenu()
         menu.autoenablesItems = false
-        for (title, action) in [("Ouvrir", #selector(open)), ("Afficher dans le Finder", #selector(reveal)), ("Envoyer par AirDrop", #selector(send))] {
+        let actions = [("Ouvrir", #selector(open)), ("Afficher dans le Finder", #selector(reveal)), ("Envoyer par AirDrop", #selector(send))]
+        for (title, action) in actions {
             let entry = menu.addItem(withTitle: title, action: action, keyEquivalent: "")
             entry.target = self
             entry.isEnabled = !items[0].isMissing

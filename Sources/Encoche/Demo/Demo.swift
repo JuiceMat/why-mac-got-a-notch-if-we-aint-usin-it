@@ -49,7 +49,8 @@ final class Demo: NSObject, NSApplicationDelegate {
     private let pods = DeviceBattery(id: "a", name: "AirPods Pro", symbol: "airpodspro", percent: 80, casePercent: 100)
 
     private func track(_ source: MediaSource, _ title: String, _ artist: String, isPlaying: Bool = false, skip: SkipStyle = .seconds) -> Track {
-        Track(source: source, title: title, artist: artist, album: "Album", duration: 214, isPlaying: isPlaying, position: 73, measuredAt: Date(), skip: skip)
+        Track(source: source, title: title, artist: artist, album: "Album", duration: 214, isPlaying: isPlaying,
+              position: 73, measuredAt: Date(), skip: skip)
     }
 
     private func load(_ scene: String, artwork: ArtworkAssets?) {
@@ -58,7 +59,8 @@ final class Demo: NSObject, NSApplicationDelegate {
         var main = track(MediaSource(.spotify), "Un titre de morceau vraiment très long", "Nom de l'artiste",
                          isPlaying: !["paused", "idle"].contains(scene), skip: .tracks)
         if ["video", "direct"].contains(scene) {
-            main = track(MediaSource(bundleID: "com.apple.QuickTimePlayerX", pid: 0), "Un titre de morceau vraiment très long", "Nom de la chaîne", isPlaying: true)
+            main = track(MediaSource(bundleID: "com.apple.QuickTimePlayerX", pid: 0), "Un titre de morceau vraiment très long", "Nom de la chaîne",
+                         isPlaying: true)
             main.isLive = scene == "direct"
             main.skip = main.isLive ? .none : .seconds
         }
@@ -97,11 +99,13 @@ final class Demo: NSObject, NSApplicationDelegate {
             let speaker = DeviceBattery(id: "e", name: "Enceinte du salon", symbol: "hifispeaker", percent: 0)
             after(0.8) { [self] in notch.announce(BatteryAlert(device: speaker, reason: .connected, hasLevel: false)) }
         case "charge", "macfaible":
-            let info: [String: Any] = ["Current Capacity": scene == "charge" ? 62 : 20, "Max Capacity": 100, "Time to Full Charge": 80, "Time to Empty": 41,
-                                       "Is Charging": scene == "charge", "Power Source State": scene == "charge" ? "AC Power" : "Battery Power"]
-            let mac = MacBattery(info)!
-            if scene == "charge" { after(0.8) { [self] in notch.chargerPlugged() } }
-            after(0.8 + ChargeTrail.duration) { [self] in notch.announce(BatteryAlert(device: mac.device, reason: scene == "charge" ? .charging : .low, detail: mac.message)) }
+            let isCharging = scene == "charge"
+            let mac = MacBattery(["Current Capacity": isCharging ? 62 : 20, "Max Capacity": 100, "Time to Full Charge": 80, "Time to Empty": 41,
+                                  "Is Charging": isCharging, "Power Source State": isCharging ? "AC Power" : "Battery Power"])!
+            if isCharging { after(0.8) { [self] in notch.chargerPlugged() } }
+            after(0.8 + ChargeTrail.duration) { [self] in
+                notch.announce(BatteryAlert(device: mac.device, reason: isCharging ? .charging : .low, detail: mac.message))
+            }
         case "lowphone":
             var low = phone
             low.percent = 18
@@ -128,7 +132,8 @@ final class Demo: NSObject, NSApplicationDelegate {
         case "morceau", "morceauouvert":
             // Autre pochette à 1,5 s, même album à 3 s, puis retour en arrière à 4,5 s.
             if scene == "morceauouvert" { state.phase = .open }
-            let first = music.artwork, second = CommandLine.arguments.last.flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }.flatMap(ArtworkAssets.init)
+            let first = music.artwork
+            let second = CommandLine.arguments.last.flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }.flatMap(ArtworkAssets.init)
             func change(_ title: String, _ art: ArtworkAssets?) {
                 music.track?.title = title
                 music.artwork = art
@@ -173,8 +178,8 @@ final class Demo: NSObject, NSApplicationDelegate {
 
     private func doubleClick() {
         let place = NSPoint(x: notch.panel.frame.width / 2, y: notch.panel.frame.height - 10)
-        notch.panel.sendEvent(NSEvent.mouseEvent(with: .leftMouseDown, location: place, modifierFlags: [], timestamp: 0, windowNumber: notch.panel.windowNumber,
-                                                 context: nil, eventNumber: 0, clickCount: 2, pressure: 1)!)
+        notch.panel.sendEvent(NSEvent.mouseEvent(with: .leftMouseDown, location: place, modifierFlags: [], timestamp: 0,
+                                                 windowNumber: notch.panel.windowNumber, context: nil, eventNumber: 0, clickCount: 2, pressure: 1)!)
     }
 
     /// Parcourt les pages avec de vrais événements de trackpad, envoyés à l'encoche seule, et compte les images en retard.
@@ -185,7 +190,8 @@ final class Demo: NSObject, NSApplicationDelegate {
                 DispatchQueue.main.asyncAfter(deadline: .now() + start + Double(i) / 60, qos: .userInteractive) { [self] in
                     let share = sin(.pi * (Double(i) + 0.5) / Double(steps + 1)) * .pi / 2 / Double(steps + 1)
                     let delta = i > steps ? 0 : Int32((total * share).rounded())
-                    guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: delta, wheel3: 0) else { return }
+                    guard let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 2, wheel1: 0, wheel2: delta, wheel3: 0)
+                    else { return }
                     event.setIntegerValueField(.scrollWheelEventIsContinuous, value: 1)
                     event.setIntegerValueField(.scrollWheelEventScrollPhase, value: i == 0 ? 1 : i > steps ? 4 : 2)
                     event.timestamp = DispatchTime.now().uptimeNanoseconds
@@ -220,8 +226,9 @@ final class Demo: NSObject, NSApplicationDelegate {
         music.$items.receive(on: DispatchQueue.main).sink { items in
             for item in items {
                 let track = item.track
-                NSLog("Source %@ (%d) : %@, %@, %.1f s sur %.0f, image %@", track.source.name, item.pid, track.source.bundleID == bundleID ? track.title : "…",
-                      track.isPlaying ? "lecture" : "pause", track.position(at: Date()), track.duration, item.artwork.map { "\($0.image.size)" } ?? "aucune")
+                let title = track.source.bundleID == bundleID ? track.title : "…", image = item.artwork.map { "\($0.image.size)" } ?? "aucune"
+                NSLog("Source %@ (%d) : %@, %@, %.1f s sur %.0f, image %@", track.source.name, item.pid, title,
+                      track.isPlaying ? "lecture" : "pause", track.position(at: Date()), track.duration, image)
             }
             if items.isEmpty { NSLog("Aucune source") }
         }.store(in: &watchers)
@@ -263,7 +270,8 @@ private final class FrameMeter: NSObject {
         if link != nil { gaps.append((CACurrentMediaTime() - last) * 1000) }
         link?.invalidate()
         link = nil
-        NSLog("Fluidité %@ : %d images, départ %.1f ms, pire écart %.1f ms, en retard %d", name, gaps.count, gaps.first ?? 0, gaps.max() ?? 0, gaps.filter { $0 > 25 }.count)
+        NSLog("Fluidité %@ : %d images, départ %.1f ms, pire écart %.1f ms, en retard %d",
+              name, gaps.count, gaps.first ?? 0, gaps.max() ?? 0, gaps.filter { $0 > 25 }.count)
     }
 }
 #endif

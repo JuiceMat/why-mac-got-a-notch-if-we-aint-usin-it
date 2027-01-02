@@ -76,9 +76,9 @@ final class MusicController: ObservableObject {
 
     private func track(from state: MediaLink.State, source: MediaSource?) -> Track {
         let source = source ?? MediaSource(bundleID: state.bundle, pid: state.pid)
-        // Sans durée, une page web est un direct ; un lecteur de musique est juste en train de charger.
         // Ces valeurs viennent parfois d'une page web : rien ne garantit qu'elles aient un sens.
         let state = state.sanitized
+        // Sans durée, une page web est un direct ; un lecteur de musique est juste en train de charger.
         let isLive = state.live || (state.duration <= 0 && source.player == nil)
         // Une vidéo seule n'a pas de « précédent » : on avance ou recule de 10 secondes.
         // Avec un album, un seul des deux suffit : le premier morceau d'une liste n'a pas toujours de « précédent ».

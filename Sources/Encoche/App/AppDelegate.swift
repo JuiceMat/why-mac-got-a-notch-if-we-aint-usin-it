@@ -39,9 +39,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         loginItem?.target = self
         menu.delegate = self
         menu.addItem(.separator())
-        menu.addItem(withTitle: "Quitter Encoche", action: #selector(NSApplication.terminate), keyEquivalent: "q")
+        menu.addItem(withTitle: "Quitter Clean Notchito", action: #selector(NSApplication.terminate), keyEquivalent: "q")
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
-        statusItem?.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "Encoche")
+        statusItem?.button?.image = NSImage(systemSymbolName: "music.note", accessibilityDescription: "Clean Notchito")
         statusItem?.menu = menu
     }
 

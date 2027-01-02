@@ -15,6 +15,7 @@ protocol SoundFollower: AnyObject {
 final class AudioListener {
     static let shared = AudioListener()
 
+    /// Un son est arrivé au moins une fois : macOS a donc donné l'accès.
     private(set) var hasHeardSound = false
 
     private let queue = DispatchQueue(label: "encoche.son", qos: .userInteractive)
@@ -23,6 +24,7 @@ final class AudioListener {
     private var tap: SoundTap?
     private var analyzer: BandAnalyzer?
     private var isProminent = false
+    /// Du son arrive en ce moment.
     private var hearsSound = false
     private var lastSound = Date.distantPast
     /// Niveaux qui attendent leur tour : le son met du temps à arriver aux oreilles, surtout en Bluetooth.

@@ -11,7 +11,7 @@ struct EmptyState: View {
     var body: some View {
         VStack(spacing: 12) {
             if let denied {
-                title("Encoche n'a pas accès à \(denied.name)")
+                title("Clean Notchito n'a pas accès à \(denied.name)")
                 pill("Ouvrir les réglages Automatisation") { NSWorkspace.shared.open(Self.automationSettings) }
             } else {
                 if devices.isEmpty { title("Aucune musique en cours") } else { BatteryRow(devices: devices) }

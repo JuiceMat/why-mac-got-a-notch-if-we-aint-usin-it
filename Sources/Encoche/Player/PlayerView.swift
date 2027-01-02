@@ -47,20 +47,16 @@ struct PlayerView: View, Equatable {
 
             HStack(spacing: 22) {
                 if track.skip != .none {
-                    ControlButton(label: bySeconds ? "Reculer de 10 secondes" : "Précédent", size: 42) {
+                    skipButton(bySeconds ? "Reculer de 10 secondes" : "Précédent", bySeconds ? "gobackward.10" : "backward.fill", clicks: skips.back) {
                         skips.back += 1
                         if bySeconds { music.skip(by: -10) } else { music.previous() }
-                    } icon: {
-                        skipIcon(bySeconds ? "gobackward.10" : "backward.fill", skips.back)
                     }
                 }
                 PlayButton(isPlaying: track.isPlaying, size: 42, symbolSize: 27, action: music.togglePlay)
                 if track.skip != .none {
-                    ControlButton(label: bySeconds ? "Avancer de 10 secondes" : "Suivant", size: 42) {
+                    skipButton(bySeconds ? "Avancer de 10 secondes" : "Suivant", bySeconds ? "goforward.10" : "forward.fill", clicks: skips.forward) {
                         skips.forward += 1
                         if bySeconds { music.skip(by: 10) } else { music.next() }
-                    } icon: {
-                        skipIcon(bySeconds ? "goforward.10" : "forward.fill", skips.forward)
                     }
                 }
             }
@@ -72,10 +68,12 @@ struct PlayerView: View, Equatable {
         .animation(.snappy(duration: 0.3), value: track.isPlaying)
     }
 
-    private func skipIcon(_ symbol: String, _ clicks: Int) -> some View {
-        Image(systemName: symbol)
-            .font(.system(size: bySeconds ? 20 : 18))
-            .symbolEffect(.bounce, value: clicks)
+    private func skipButton(_ label: String, _ symbol: String, clicks: Int, action: @escaping () -> Void) -> some View {
+        ControlButton(label: label, size: 42, action: action) {
+            Image(systemName: symbol)
+                .font(.system(size: bySeconds ? 20 : 18))
+                .symbolEffect(.bounce, value: clicks)
+        }
     }
 }
 

@@ -52,7 +52,7 @@ final class SoundController: ObservableObject {
         case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: return "display"
         case kAudioDeviceTransportTypeAirPlay: return "airplayaudio"
         case kAudioDeviceTransportTypeBuiltIn:
-            return name.localizedCaseInsensitiveContains("casque") || name.localizedCaseInsensitiveContains("headphone") ? "headphones" : "laptopcomputer"
+            return ["casque", "headphone"].contains(where: name.localizedCaseInsensitiveContains) ? "headphones" : "laptopcomputer"
         default: return "hifispeaker"
         }
     }

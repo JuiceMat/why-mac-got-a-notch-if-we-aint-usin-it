@@ -5,16 +5,17 @@ import QuickLookThumbnailing
 struct ShelfItem: Identifiable, Equatable {
     let id: UUID
     var url: URL
+    /// Retenu une fois lu : le redemander à un disque qui ne répond plus bloquerait l'affichage.
+    var name: String
     /// Retrouve le fichier même s'il a été déplacé ou renommé.
     var bookmark: Data
     var image: NSImage
     /// Sur un disque débranché, par exemple.
     var isMissing = false
 
-    /// Retenu une fois lu : le redemander à un disque qui ne répond plus bloquerait l'affichage.
-    var name: String
-
-    static func == (a: Self, b: Self) -> Bool { a.id == b.id && a.url == b.url && a.name == b.name && a.image === b.image && a.isMissing == b.isMissing }
+    static func == (a: Self, b: Self) -> Bool {
+        a.id == b.id && a.url == b.url && a.name == b.name && a.image === b.image && a.isMissing == b.isMissing
+    }
 }
 
 /// Fichiers gardés à portée de main, retenus d'un lancement à l'autre.
@@ -123,7 +124,8 @@ final class Shelf: ObservableObject {
     private static func name(_ url: URL) -> String { FileManager.default.displayName(atPath: url.path) }
 
     private static func item(_ url: URL, _ bookmark: Data, isMissing: Bool) -> ShelfItem {
-        ShelfItem(id: UUID(), url: url, bookmark: bookmark, image: NSWorkspace.shared.icon(forFile: url.path).reduced(to: [imageSide]), isMissing: isMissing, name: name(url))
+        let icon = NSWorkspace.shared.icon(forFile: url.path).reduced(to: [imageSide])
+        return ShelfItem(id: UUID(), url: url, name: name(url), bookmark: bookmark, image: icon, isMissing: isMissing)
     }
 
     /// L'aperçu du Finder remplace l'icône dès qu'il est prêt.

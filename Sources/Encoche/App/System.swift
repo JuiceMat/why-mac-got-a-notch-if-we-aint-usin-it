@@ -6,7 +6,8 @@ import ServiceManagement
 /// Journal de diagnostic. Rien n'est écrit sur le disque tant que personne ne regarde :
 /// `log stream --level debug --predicate 'process == "Encoche"'`
 enum Log {
-    static let media = logger("médias"), sound = logger("son"), battery = logger("batteries"), menus = logger("menus"), app = logger("app"), shelf = logger("étagère")
+    static let app = logger("app"), media = logger("médias"), sound = logger("son")
+    static let battery = logger("batteries"), menus = logger("menus"), shelf = logger("étagère")
 
     private static func logger(_ category: String) -> Logger { Logger(subsystem: Bundle.main.bundleIdentifier ?? "encoche", category: category) }
 }
