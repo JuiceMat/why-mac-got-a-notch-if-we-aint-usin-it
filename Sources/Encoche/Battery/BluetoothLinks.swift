@@ -21,6 +21,14 @@ final class BluetoothLinks: NSObject {
         }
     }
 
+    /// Des écouteurs ou un casque sont associés à ce Mac.
+    static var hasHeadphones: Bool {
+        (IOBluetoothDevice.pairedDevices() as? [IOBluetoothDevice] ?? []).contains {
+            Int($0.deviceClassMajor) == kBluetoothDeviceClassMajorAudio
+                && symbol(major: Int($0.deviceClassMajor), minor: Int($0.deviceClassMinor), $0.name ?? "") != "hifispeaker"
+        }
+    }
+
     /// Icône d'une sortie son. `uid` : identifiant donné par macOS, « 00-11-22-33-44-55:output ».
     static func symbol(output uid: String?, _ name: String) -> String {
         let device = uid.flatMap { IOBluetoothDevice(addressString: String($0.prefix { $0 != ":" })) }

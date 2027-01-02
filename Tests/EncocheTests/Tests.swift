@@ -171,6 +171,20 @@ private func state(_ id: String, _ change: (inout MediaLink.State) -> Void = { _
     #expect(notch.state.phase == .alert, "batterie faible : reste affichée")
 }
 
+@Test func phoneIsNotAnnouncedAgainAfterAShortSilence() {
+    let batteries = BatteryMonitor()
+    var reasons: [BatteryAlert.Reason] = []
+    batteries.onAlert = { reasons.append($0.reason) }
+    let start = Date()
+    batteries.phoneRead("iPhone", 15, at: start)
+    batteries.phoneRead("iPhone", 15, at: start + 20 * 60)
+    #expect(reasons == [.low], "vingt minutes sans réponse ne sont pas un retour")
+    batteries.phoneRead("iPhone", 15, at: start + 5 * 3600)
+    #expect(reasons == [.low, .nearby], "batterie faible : une seule fois par palier")
+    batteries.phoneRead("iPhone", 9, at: start + 6 * 3600)
+    #expect(batteries.devices.first?.percent == 9)
+}
+
 @MainActor private func wait(_ isDone: () -> Bool) async throws {
     for _ in 0..<100 where !isDone() { try await Task.sleep(for: .milliseconds(50)) }
     #expect(isDone())

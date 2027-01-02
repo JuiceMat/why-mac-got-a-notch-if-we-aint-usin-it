@@ -3,7 +3,7 @@ import Foundation
 
 /// Reçoit les niveaux du son. Toujours appelé sur la file d'`AudioListener`.
 protocol SoundFollower: AnyObject {
-    /// `hearsSound` : faux tant que macOS n'a pas donné l'accès au son.
+    /// `hearsSound` : faux tant qu'aucun son n'arrive : accès refusé, ou morceau protégé que macOS rend muet.
     func listeningStarted(hearsSound: Bool)
     /// Cinq niveaux de 0 à 1, des basses aux aigus, au moment où le son est entendu.
     func soundChanged(_ levels: [Float])
@@ -23,6 +23,8 @@ final class AudioListener {
     private var tap: SoundTap?
     private var analyzer: BandAnalyzer?
     private var isProminent = false
+    private var hearsSound = false
+    private var lastSound = Date.distantPast
     /// Niveaux qui attendent leur tour : le son met du temps à arriver aux oreilles, surtout en Bluetooth.
     private var waiting: [[Float]] = []
     /// Nombre de blocs à attendre.
@@ -30,6 +32,8 @@ final class AudioListener {
 
     /// L'analyse porte sur les 40 dernières millisecondes : elle a donc déjà ce retard, en moyenne, sur le son.
     private static let analysisDelay = 0.02
+    /// Plus long qu'un blanc dans un morceau.
+    private static let silenceLimit: TimeInterval = 3
 
     private init() {
         // Changer de sortie (haut-parleurs, AirPods) change le retard et parfois la fréquence.
@@ -42,7 +46,7 @@ final class AudioListener {
     func start(_ follower: SoundFollower) {
         queue.async { [self] in
             self.follower = follower
-            follower.listeningStarted(hearsSound: hasHeardSound)
+            follower.listeningStarted(hearsSound: hearsSound)
             open()
         }
     }
@@ -74,6 +78,7 @@ final class AudioListener {
         guard let tap else { return }
         analyzer = BandAnalyzer(sampleRate: Float(tap.format.mSampleRate))
         waiting = []
+        lastSound = Date()
         setPace()
         tap.start()
     }
@@ -90,11 +95,20 @@ final class AudioListener {
 
     private func received(_ buffer: AudioBuffer) {
         guard let analyzer, let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { return }
-        analyzer.feed(UnsafeBufferPointer(start: data, count: Int(buffer.mDataByteSize) / MemoryLayout<Float>.size))
-        if !hasHeardSound {
-            guard !analyzer.isSilent else { return }
+        let samples = UnsafeBufferPointer(start: data, count: Int(buffer.mDataByteSize) / MemoryLayout<Float>.size)
+        // Morceau protégé : que des zéros, inutile de les analyser.
+        if !hearsSound, samples.allSatisfy({ $0 == 0 }) { return }
+        analyzer.feed(samples)
+        if !analyzer.isSilent {
+            lastSound = Date()
+            hearsSound = true
             hasHeardSound = true
+        } else if hearsSound, Date().timeIntervalSince(lastSound) > Self.silenceLimit {
+            hearsSound = false
+            waiting = []
+            follower?.listeningStarted(hearsSound: false)
         }
+        guard hearsSound else { return }
         waiting.append(analyzer.levels)
         guard waiting.count > delay else { return }
         // Quand les blocs s'allongent, il y a des niveaux en trop : ils sont périmés.

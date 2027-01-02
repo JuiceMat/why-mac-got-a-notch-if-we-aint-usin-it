@@ -34,7 +34,8 @@ struct CaseSignal: Equatable {
 final class CaseLid: NSObject, CBCentralManagerDelegate {
     var onChange: ((CaseSignal) -> Void)?
 
-    var isPaused = false { didSet { if isPaused != oldValue { queue.async { self.update() } } } }
+    /// Écouter est de loin ce qu'Encoche coûte de plus cher au repos : en pause dès que ça ne sert à rien.
+    var isPaused = true { didSet { if isPaused != oldValue { queue.async { self.update() } } } }
 
     /// À part : des messages arrivent sans arrêt de tous les appareils autour.
     private let queue = DispatchQueue(label: "encoche.boitier", qos: .utility)
@@ -48,7 +49,11 @@ final class CaseLid: NSObject, CBCentralManagerDelegate {
 
     private func update() {
         guard let central, central.state == .poweredOn else { return }
-        if isPaused { return central.stopScan() }
+        if isPaused {
+            // Un boîtier refermé pendant la pause doit pouvoir s'annoncer de nouveau.
+            open = []
+            return central.stopScan()
+        }
         // Sans les répétitions, macOS ne signalerait pas le changement d'état du couvercle.
         central.scanForPeripherals(withServices: nil, options: [CBCentralManagerScanOptionAllowDuplicatesKey: true])
     }

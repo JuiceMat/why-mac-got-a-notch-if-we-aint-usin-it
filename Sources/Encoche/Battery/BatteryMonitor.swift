@@ -16,7 +16,7 @@ final class BatteryMonitor: ObservableObject {
         didSet {
             guard isAsleep != oldValue else { return }
             phoneReader.isPaused = isAsleep
-            caseLid.isPaused = isAsleep
+            updateCaseLid()
             if isAsleep {
                 timer?.invalidate()
                 plugTimer?.invalidate()
@@ -44,6 +44,8 @@ final class BatteryMonitor: ObservableObject {
 
     /// Au-delà, l'iPhone n'est plus considéré comme proche (il est lu toutes les 5 minutes).
     private static let phoneExpiry: TimeInterval = 15 * 60
+    /// Un iPhone en veille répond irrégulièrement : il n'est « de retour » qu'après une vraie absence.
+    private static let phoneAbsence: TimeInterval = 3 * 3600
     /// macOS prévient des changements ; cette relecture n'est qu'une sécurité.
     private static let interval: TimeInterval = 180
 
@@ -63,6 +65,7 @@ final class BatteryMonitor: ObservableObject {
         phoneReader.onRead = { [weak self] in self?.phoneRead($0, $1) }
         phoneReader.start()
         caseLid.onChange = { [weak self] in self?.caseChanged($0) }
+        updateCaseLid()
         caseLid.start()
         links.onConnect = { [weak self] in self?.connected($0, $1) }
         links.listen()
@@ -117,14 +120,26 @@ final class BatteryMonitor: ObservableObject {
 
     /// macOS fait passer le son sur les AirPods au moment où on les met.
     private func outputChanged() {
-        guard let name = HAL.string(HAL.defaultOutput, kAudioObjectPropertyName) else { return }
+        updateCaseLid()
+        if let (name, symbol) = airPodsInUse { connected(name, symbol, isWorn: true) }
+    }
+
+    private var airPodsInUse: (name: String, symbol: String)? {
+        guard let name = HAL.string(HAL.defaultOutput, kAudioObjectPropertyName) else { return nil }
         let symbol = DeviceBattery.headphonesSymbol(name)
-        if symbol.hasPrefix("airpods") { connected(name, symbol, isWorn: true) }
+        return symbol.hasPrefix("airpods") ? (name, symbol) : nil
+    }
+
+    /// Le boîtier n'a rien à annoncer si l'écran est éteint, si les AirPods sont déjà portés, ou s'il n'y en a pas.
+    private func updateCaseLid() {
+        caseLid.isPaused = isAsleep || airPodsInUse != nil || !BluetoothLinks.hasHeadphones
+        Log.battery.debug("écoute du boîtier : \(!self.caseLid.isPaused)")
     }
 
     private func connected(_ name: String, _ symbol: String, isWorn: Bool = false) {
         guard !isAsleep else { return }
         refresh()
+        updateCaseLid()
         // Juste après la connexion, macOS ajoute parfois « 🅛 » ou « 🅡 » au nom des écouteurs.
         if var device = accessories.first(where: { $0.name.hasPrefix(name) || name.hasPrefix($0.name) }) {
             // Dans leur boîtier ouvert, des AirPods sont déjà connectés : ils seront annoncés une fois portés.
@@ -155,15 +170,16 @@ final class BatteryMonitor: ObservableObject {
         }
     }
 
-    private func phoneRead(_ name: String, _ percent: Int) {
+    func phoneRead(_ name: String, _ percent: Int, at now: Date = Date()) {
         let device = DeviceBattery(id: "iphone", name: name, symbol: "iphone", percent: percent)
-        let old = phone.flatMap { Date().timeIntervalSince($0.date) < Self.phoneExpiry ? $0.device : nil }
-        phone = (device, Date())
-        if crossedLow(from: old?.percent, to: device) {
+        let last = phone?.date
+        phone = (device, now)
+        if crossedLow(from: knownPercent[device.id], to: device) {
             alert(device, .low)
-        } else if old == nil {
+        } else if let last, now.timeIntervalSince(last) > Self.phoneAbsence {
             alert(device, .nearby)
         }
+        knownPercent[device.id] = percent
         publish()
     }
 
@@ -185,8 +201,8 @@ final class BatteryMonitor: ObservableObject {
     }
 
     private func publish() {
-        if let phone, Date().timeIntervalSince(phone.date) > Self.phoneExpiry { self.phone = nil }
-        let all = (phone.map { [$0.device] } ?? []) + accessories
+        let near = phone.flatMap { Date().timeIntervalSince($0.date) < Self.phoneExpiry ? $0.device : nil }
+        let all = (near.map { [$0] } ?? []) + accessories
         guard all != devices else { return }
         devices = all
         Log.battery.debug("\(all.map { "\($0.symbol) \($0.percent) %\($0.isCharging ? " en charge" : "")" }.joined(separator: ", "), privacy: .public)")

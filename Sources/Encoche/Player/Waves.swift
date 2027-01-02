@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// Barres qui suivent le vrai son du Mac, des basses (à gauche) aux aigus (à droite).
-/// Tant que macOS n'a pas donné l'accès au son, une ondulation toute faite prend le relais.
+/// Quand aucun son n'arrive (accès refusé, morceau protégé), une ondulation toute faite prend le relais.
 struct Waves: NSViewRepresentable {
     let isAnimating: Bool
     /// Encoche ouverte : les vagues sont sous les yeux.

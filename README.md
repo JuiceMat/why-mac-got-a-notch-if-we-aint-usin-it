@@ -7,7 +7,7 @@ L'encoche du MacBook devient une petite Dynamic Island : musique en cours, volum
 ## Il te faut
 
 - un MacBook **avec une encoche** ;
-- **macOS 14.2** ou plus récent (menu Pomme → À propos de ce Mac).
+- **macOS 14.2** ou plus récent, macOS 27 compris (menu Pomme → À propos de ce Mac). C'est la même app pour toutes les versions.
 
 ## Installer
 
@@ -37,7 +37,7 @@ Ne le supprime pas tant que tu utilises Encoche, sinon macOS te redemandera tout
 
 | Autorisation | À quoi elle sert | Si tu refuses |
 | --- | --- | --- |
-| Audio du système | Les vagues suivent la musique, et le volume se règle app par app. Rien n'est enregistré. | Les vagues bougent sans suivre le son, et certains volumes ne se règlent pas. |
+| Audio du système | Les vagues suivent la musique (sur macOS 27, des morceaux d'Apple Music peuvent rester inaudibles pour Encoche : les vagues ondulent alors sans suivre le son), et le volume se règle app par app. Rien n'est enregistré. | Les vagues bougent sans suivre le son, et certains volumes ne se règlent pas. |
 | Bluetooth | Annoncer tes AirPods quand tu ouvres leur boîtier et les appareils qui se connectent, et afficher la batterie de ton iPhone à proximité. Son nom doit contenir « iPhone » (Réglages > Général > Informations). | Pas d'annonce des AirPods ni des appareils connectés, ni de batterie d'iPhone. |
 | Accessibilité (facultatif) | Ranger l'encoche quand les menus d'une app passent dessous. Demandée seulement si tu coches « Ranger si les menus passent dessous » dans le menu de la note de musique. | L'encoche peut cacher un menu. |
 
