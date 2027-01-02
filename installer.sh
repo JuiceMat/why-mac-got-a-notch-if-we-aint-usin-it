@@ -8,7 +8,7 @@ installer() {
 set -e
 umask 077
 PATH=/usr/bin:/bin:/usr/sbin:/sbin
-ORIGINE=https://github.com/JuiceMat/why-mac-got-a-notch-if-we-aint-usin-it/releases/latest/download/Encoche.zip
+ORIGINE=https://github.com/JuiceMat/clean-notchito/releases/latest/download/Encoche.zip
 stop() { print -u2 "\n✗ $1"; exit 1 }
 
 [[ $(uname -m) == arm64 ]] || stop "Encoche demande un Mac avec une puce Apple (M1 ou plus récent)."
