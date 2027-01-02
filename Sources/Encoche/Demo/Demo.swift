@@ -88,7 +88,14 @@ final class Demo: NSObject, NSApplicationDelegate {
         case "closed": break
         case "hover": state.phase = .hover
         case "peek": state.phase = .peek
-        case "airpods": after(0.8) { [self] in notch.announce(BatteryAlert(device: pods, reason: .connected)) }
+        case "airpods": after(0.8) { [self] in notch.announce(BatteryAlert(device: pods, reason: .opened)) }
+        // Le boîtier s'ouvre, puis les écouteurs se connectent.
+        case "connexion":
+            after(0.8) { [self] in notch.announce(BatteryAlert(device: pods, reason: .opened)) }
+            after(2.3) { [self] in notch.announce(BatteryAlert(device: pods, reason: .connected)) }
+        case "enceinte":
+            let speaker = DeviceBattery(id: "e", name: "Enceinte du salon", symbol: "hifispeaker", percent: 0)
+            after(0.8) { [self] in notch.announce(BatteryAlert(device: speaker, reason: .connected, hasLevel: false)) }
         case "charge", "macfaible":
             let info: [String: Any] = ["Current Capacity": scene == "charge" ? 62 : 20, "Max Capacity": 100, "Time to Full Charge": 80, "Time to Empty": 41,
                                        "Is Charging": scene == "charge", "Power Source State": scene == "charge" ? "AC Power" : "Battery Power"]

@@ -24,19 +24,24 @@ enum AccessoryBatteries {
                 percent: percent, isCharging: s["Is Charging"] as? Bool ?? false,
                 casePercent: box?["Current Capacity"] as? Int)
         }
-        // Écouteurs gauche et droit donnés à part : une seule ligne, avec le plus déchargé des deux.
-        return devices.reduce(into: []) { list, device in
+        return merged(devices)
+    }
+
+    /// Écouteurs gauche et droit donnés à part : une seule ligne. Celui qui sert passe avant celui resté en charge dans le boîtier,
+    /// puis le plus déchargé des deux.
+    static func merged(_ devices: [DeviceBattery]) -> [DeviceBattery] {
+        devices.reduce(into: []) { list, device in
             guard let i = list.firstIndex(where: { $0.id == device.id }) else { return list.append(device) }
-            if device.percent < list[i].percent { list[i] = device }
+            if (device.isCharging ? 1 : 0, device.percent) < (list[i].isCharging ? 1 : 0, list[i].percent) { list[i] = device }
         }
     }
 
     private static func symbol(category: String, product: Int, name: String) -> String {
         switch category {
         case "Headset", "Headphone":
-            if [0x200E, 0x2014, 0x2024, 0x2027].contains(product) || name.contains("AirPods Pro") { return "airpodspro" }
-            if [0x200A, 0x201F].contains(product) || name.contains("AirPods Max") { return "airpodsmax" }
-            return name.contains("AirPods") ? "airpods" : "headphones"
+            if [0x200E, 0x2014, 0x2024, 0x2027].contains(product) { return "airpodspro" }
+            if [0x200A, 0x201F].contains(product) { return "airpodsmax" }
+            return DeviceBattery.headphonesSymbol(name)
         case "Mouse": return "magicmouse"
         case "Keyboard": return "keyboard"
         case "Trackpad": return "rectangle.and.hand.point.up.left"

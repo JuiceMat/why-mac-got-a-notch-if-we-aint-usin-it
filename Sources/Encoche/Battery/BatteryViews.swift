@@ -15,7 +15,8 @@ struct BatteryAlertView: View {
         case .low: AnyShapeStyle(.red)
         case .charging: AnyShapeStyle(.green)
         case .countdown: AnyShapeStyle(.orange)
-        case .connected, .nearby: AnyShapeStyle(.white.opacity(0.65))
+        case .connected: AnyShapeStyle(.blue)
+        case .opened, .nearby: AnyShapeStyle(.white.opacity(0.65))
         }
     }
 
@@ -33,7 +34,7 @@ struct BatteryAlertView: View {
             }
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
-            if alert.reason != .countdown {
+            if alert.hasLevel {
                 BatteryRing(device: alert.device, isFilled: hasAppeared) {
                     Text("\(alert.device.percent)").font(.system(size: 13, weight: .semibold).monospacedDigit())
                 }
@@ -45,7 +46,7 @@ struct BatteryAlertView: View {
         .frame(width: AlertLayout.width, height: AlertLayout.height)
         .onAppear { withAnimation(.easeOut(duration: 0.9).delay(0.25)) { hasAppeared = true } }
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel("\(alert.device.name), \(alert.message)" + (alert.reason == .countdown ? "" : ", \(alert.device.percent) %"))
+        .accessibilityLabel("\(alert.device.name), \(alert.message)" + (alert.hasLevel ? ", \(alert.device.percent) %" : ""))
     }
 }
 

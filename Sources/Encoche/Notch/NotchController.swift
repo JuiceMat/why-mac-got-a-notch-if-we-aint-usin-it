@@ -64,6 +64,7 @@ final class NotchController {
         drop.onDrop = { [weak self] in self?.filesDropped($0) }
 
         batteries.onAlert = { [weak self] in self?.announce($0) }
+        batteries.onCaseClosed = { [weak self] in self?.caseClosed($0) }
         batteries.onPlug = { [weak self] in self?.chargerPlugged() }
         countdown.onEnd = { [weak self] in self?.countdownEnded($0) }
         music.onNewTrack = { [weak self] in self?.peek() }
@@ -304,9 +305,24 @@ final class NotchController {
     // MARK: Annonces
 
     func announce(_ alert: BatteryAlert) {
+        // Boîtier ouvert, puis écouteurs connectés : la même annonce se met à jour.
+        if state.phase == .alert, alert.reason == .connected, state.alert?.reason == .opened, state.alert?.device.id == alert.device.id {
+            state.alert = alert
+            return show(.alert, for: 4) { [self] in endAlert() }
+        }
         pendingAlerts.append(alert)
         showNextAlert()
     }
+
+    /// L'annonce d'ouverture n'a plus lieu d'être, affichée ou en attente. Celle de connexion reste.
+    func caseClosed(_ device: DeviceBattery) {
+        func isOver(_ alert: BatteryAlert) -> Bool { alert.device.id == device.id && alert.reason == .opened }
+        pendingAlerts.removeAll(where: isOver)
+        if state.phase == .alert, let alert = state.alert, isOver(alert) { endAlert() }
+    }
+
+    /// La suivante attend que celle-ci se soit refermée.
+    private func endAlert() { show(.closed, for: 0.6) { [self] in showNextAlert() } }
 
     func chargerPlugged() {
         // Seulement si l'annonce va suivre : le trait ne doit pas finir dans le vide.
@@ -328,10 +344,7 @@ final class NotchController {
         pendingAlerts.removeAll { $0.reason != .countdown && Date().timeIntervalSince($0.date) > 60 }
         guard !pendingAlerts.isEmpty else { return }
         state.alert = pendingAlerts.removeFirst()
-        show(.alert, for: 4) { [self] in
-            // La suivante attend que celle-ci se soit refermée.
-            show(.closed, for: 0.6) { [self] in showNextAlert() }
-        }
+        show(.alert, for: 4) { [self] in endAlert() }
     }
 
     // MARK: Rangement

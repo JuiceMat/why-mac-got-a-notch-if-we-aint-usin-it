@@ -32,6 +32,7 @@ final class SoundController: ObservableObject {
         let list = Self.readOutputs(), id = HAL.defaultOutput
         if list != outputs { outputs = list }
         if id != current { current = id }
+        Log.sound.debug("sorties : \(list.map(\.symbol).joined(separator: ", "), privacy: .public)")
     }
 
     private static func readOutputs() -> [SoundOutput] {
@@ -39,17 +40,15 @@ final class SoundController: ObservableObject {
             guard HAL.value(id, kAudioDevicePropertyDeviceCanBeDefaultDevice, UInt32(0), kAudioObjectPropertyScopeOutput) == 1,
                   HAL.value(id, kAudioDevicePropertyIsHidden, UInt32(0)) == 0,
                   let name = HAL.string(id, kAudioObjectPropertyName),
-                  HAL.string(id, kAudioDevicePropertyDeviceUID)?.hasPrefix(SoundTap.devicePrefix) != true else { return nil }
-            return SoundOutput(id: id, name: name, symbol: symbol(HAL.value(id, kAudioDevicePropertyTransportType, UInt32(0)), name))
+                  case let uid = HAL.string(id, kAudioDevicePropertyDeviceUID), uid?.hasPrefix(SoundTap.devicePrefix) != true else { return nil }
+            return SoundOutput(id: id, name: name, symbol: symbol(HAL.value(id, kAudioDevicePropertyTransportType, UInt32(0)), name, uid))
         }
     }
 
-    private static func symbol(_ transport: UInt32, _ name: String) -> String {
+    private static func symbol(_ transport: UInt32, _ name: String, _ uid: String?) -> String {
         switch transport {
         case kAudioDeviceTransportTypeBluetooth, kAudioDeviceTransportTypeBluetoothLE:
-            if name.contains("AirPods Pro") { return "airpodspro" }
-            if name.contains("AirPods Max") { return "airpodsmax" }
-            return name.contains("AirPods") ? "airpods" : "headphones"
+            return BluetoothLinks.symbol(output: uid, name)
         case kAudioDeviceTransportTypeHDMI, kAudioDeviceTransportTypeDisplayPort: return "display"
         case kAudioDeviceTransportTypeAirPlay: return "airplayaudio"
         case kAudioDeviceTransportTypeBuiltIn:

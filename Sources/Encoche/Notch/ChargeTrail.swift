@@ -1,6 +1,6 @@
 import AppKit
 
-/// Trait de néon qui part du port MagSafe, longe le bord de l'écran et rejoint l'encoche, où `ChargeWave` prend le relais.
+/// Trait de néon qui part du port MagSafe, longe le bord de l'écran et rejoint l'encoche, où `AlertWave` prend le relais.
 /// Joué par macOS : l'app ne calcule rien pendant le trajet.
 // shortcut: part toujours de la gauche, où se trouve le MagSafe ; à revoir si le port USB-C de droite d'un MacBook Pro compte.
 enum ChargeTrail {

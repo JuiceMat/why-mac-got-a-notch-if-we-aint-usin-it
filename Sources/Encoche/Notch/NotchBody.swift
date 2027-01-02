@@ -13,8 +13,8 @@ struct NotchBody<Content: View>: View, Animatable {
     /// Lumière de la pochette ; de 0 à 1.
     let glow: ArtworkGlow.Images?
     let glowStrength: CGFloat
-    /// Une onde par annonce de charge.
-    let chargeWave: Date?
+    /// L'annonce qui fait partir une onde : charge ou connexion.
+    let wave: BatteryAlert?
     @ViewBuilder let content: Content
 
     typealias Pair = AnimatablePair<CGFloat, CGFloat>
@@ -56,8 +56,8 @@ struct NotchBody<Content: View>: View, Animatable {
                     .transaction { $0.animation = nil }
             }
             content.mask(alignment: .top) { outline.transaction { $0.animation = nil } }
-            if let chargeWave {
-                ChargeWave(shape: shape).frame(width: width, height: height).id(chargeWave).transition(.opacity)
+            if let wave {
+                AlertWave(shape: shape, color: wave.reason == .charging ? .green : .blue).frame(width: width, height: height).id(wave.date).transition(.opacity)
             }
         }
     }

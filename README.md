@@ -38,7 +38,7 @@ Ne le supprime pas tant que tu utilises Encoche, sinon macOS te redemandera tout
 | Autorisation | À quoi elle sert | Si tu refuses |
 | --- | --- | --- |
 | Audio du système | Les vagues suivent la musique, et le volume se règle app par app. Rien n'est enregistré. | Les vagues bougent sans suivre le son, et certains volumes ne se règlent pas. |
-| Bluetooth | Afficher la batterie de ton iPhone à proximité. Son nom doit contenir « iPhone » (Réglages > Général > Informations). | Pas de batterie d'iPhone. |
+| Bluetooth | Annoncer tes AirPods quand tu ouvres leur boîtier et les appareils qui se connectent, et afficher la batterie de ton iPhone à proximité. Son nom doit contenir « iPhone » (Réglages > Général > Informations). | Pas d'annonce des AirPods ni des appareils connectés, ni de batterie d'iPhone. |
 | Accessibilité (facultatif) | Ranger l'encoche quand les menus d'une app passent dessous. Demandée seulement si tu coches « Ranger si les menus passent dessous » dans le menu de la note de musique. | L'encoche peut cacher un menu. |
 
 ## Confidentialité et sécurité

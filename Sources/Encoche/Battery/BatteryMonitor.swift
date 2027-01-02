@@ -1,3 +1,4 @@
+import CoreAudio
 import Foundation
 import notify
 
@@ -5,6 +6,8 @@ import notify
 final class BatteryMonitor: ObservableObject {
     @Published var devices: [DeviceBattery] = []
     var onAlert: ((BatteryAlert) -> Void)?
+    /// Le boîtier de ces écouteurs vient de se fermer.
+    var onCaseClosed: ((DeviceBattery) -> Void)?
     /// Le chargeur vient d'être branché ; l'annonce suit.
     var onPlug: (() -> Void)?
 
@@ -13,6 +16,7 @@ final class BatteryMonitor: ObservableObject {
         didSet {
             guard isAsleep != oldValue else { return }
             phoneReader.isPaused = isAsleep
+            caseLid.isPaused = isAsleep
             if isAsleep {
                 timer?.invalidate()
                 plugTimer?.invalidate()
@@ -23,13 +27,19 @@ final class BatteryMonitor: ObservableObject {
         }
     }
 
-    private let phoneReader = PhoneBattery()
+    private let phoneReader = PhoneBattery(), caseLid = CaseLid(), links = BluetoothLinks()
+    /// Boîtier qui vient de s'ouvrir, en attendant que macOS donne ses niveaux à jour.
+    private var opened: (signal: CaseSignal, date: Date)?
+    /// D'ici là, une ouverture est la même que la précédente : le boîtier et chaque écouteur la signalent.
+    private var sameOpeningUntil = Date.distantPast
     private var accessories: [DeviceBattery] = []
     private var phone: (device: DeviceBattery, date: Date)?
-    private var lastAlert: [String: Date] = [:], lastLowAlert: [String: Date] = [:]
+    private var lastAlert: [String: Date] = [:]
     private var hasReadOnce = false
+    /// Dernier pourcentage connu : un accessoire qui disparaît puis revient n'est pas annoncé faible une seconde fois.
+    private var knownPercent: [String: Int] = [:]
     private var mac: MacBattery?
-    private var plugTimer: Timer?
+    private var plugTimer: Timer?, closeTimer: Timer?
     private var timer: Timer?
 
     /// Au-delà, l'iPhone n'est plus considéré comme proche (il est lu toutes les 5 minutes).
@@ -52,6 +62,11 @@ final class BatteryMonitor: ObservableObject {
         refreshMac()
         phoneReader.onRead = { [weak self] in self?.phoneRead($0, $1) }
         phoneReader.start()
+        caseLid.onChange = { [weak self] in self?.caseChanged($0) }
+        caseLid.start()
+        links.onConnect = { [weak self] in self?.connected($0, $1) }
+        links.listen()
+        HAL.listen(HAL.system, kAudioHardwarePropertyDefaultOutputDevice, .main) { [weak self] _, _ in self?.outputChanged() }
     }
 
     private func refresh() {
@@ -61,17 +76,64 @@ final class BatteryMonitor: ObservableObject {
 
         let new = AccessoryBatteries.read()
         for device in new {
-            let old = accessories.first { $0.id == device.id }
-            if crossedLow(from: old?.percent, to: device) {
+            if crossedLow(from: knownPercent[device.id], to: device) {
                 alert(device, .low)
-            } else if hasReadOnce, device.isHeadphones, !device.isCharging, old == nil || old!.isCharging {
-                // Sortis du boîtier, ou qui viennent d'apparaître.
+            } else if hasReadOnce, !device.isHeadphones, !accessories.contains(where: { $0.id == device.id }) {
+                // Souris et claviers à basse énergie : `BluetoothLinks` ne les voit pas toujours.
                 alert(device, .connected)
             }
+            knownPercent[device.id] = device.percent
         }
         accessories = new
         hasReadOnce = true
+        announceOpening()
         publish()
+    }
+
+    private func caseChanged(_ signal: CaseSignal) {
+        if accessories.contains(where: signal.matches) { closeTimer?.invalidate() }
+        if signal.isOpen {
+            opened = (signal, Date())
+            return refresh()
+        }
+        // Un écouteur répète encore « fermé » un instant après la réouverture : on attend que tous soient d'accord.
+        closeTimer = .once(after: 0.4) { [weak self] in
+            guard let self, let device = accessories.first(where: signal.matches) else { return }
+            opened = nil
+            sameOpeningUntil = .distantPast
+            Log.battery.debug("annonce retirée")
+            onCaseClosed?(device)
+        }
+    }
+
+    private func announceOpening() {
+        guard let opened, Date().timeIntervalSince(opened.date) < 5,
+              let device = accessories.first(where: opened.signal.matches) else { return }
+        self.opened = nil
+        guard Date() > sameOpeningUntil else { return }
+        sameOpeningUntil = Date(timeIntervalSinceNow: 5)
+        alert(device, .opened)
+    }
+
+    /// macOS fait passer le son sur les AirPods au moment où on les met.
+    private func outputChanged() {
+        guard let name = HAL.string(HAL.defaultOutput, kAudioObjectPropertyName) else { return }
+        let symbol = DeviceBattery.headphonesSymbol(name)
+        if symbol.hasPrefix("airpods") { connected(name, symbol, isWorn: true) }
+    }
+
+    private func connected(_ name: String, _ symbol: String, isWorn: Bool = false) {
+        guard !isAsleep else { return }
+        refresh()
+        // Juste après la connexion, macOS ajoute parfois « 🅛 » ou « 🅡 » au nom des écouteurs.
+        if var device = accessories.first(where: { $0.name.hasPrefix(name) || name.hasPrefix($0.name) }) {
+            // Dans leur boîtier ouvert, des AirPods sont déjà connectés : ils seront annoncés une fois portés.
+            if device.isHeadphones, device.isCharging, !isWorn { return }
+            device.name = name
+            return alert(device, .connected)
+        }
+        // Sans batterie connue, une enceinte par exemple.
+        alert(DeviceBattery(id: name, name: name, symbol: symbol, percent: 0), .connected, hasLevel: false)
     }
 
     /// Le Mac n'est qu'annoncé : sa batterie est déjà dans la barre des menus.
@@ -111,13 +173,15 @@ final class BatteryMonitor: ObservableObject {
         return [20, 10].contains { device.percent <= $0 && (old ?? 100) > $0 }
     }
 
-    private func alert(_ device: DeviceBattery, _ reason: BatteryAlert.Reason, _ detail: String? = nil) {
-        // Les AirPods changent plusieurs fois d'état en quelques secondes : une seule annonce suffit.
-        // « Batterie faible » passe même juste après « Prêts », mais ne se répète pas.
-        if reason != .charging, let last = (reason == .low ? lastLowAlert : lastAlert)[device.id], Date().timeIntervalSince(last) < 60 { return }
-        lastAlert[device.id] = Date()
-        if reason == .low { lastLowAlert[device.id] = Date() }
-        onAlert?(BatteryAlert(device: device, reason: reason, detail: detail))
+    private func alert(_ device: DeviceBattery, _ reason: BatteryAlert.Reason, _ detail: String? = nil, hasLevel: Bool = true) {
+        // Chaque branchement et chaque ouverture comptent ; le reste peut se répéter en quelques secondes.
+        if reason != .charging, reason != .opened {
+            let key = "\(reason) \(device.id)"
+            if let last = lastAlert[key], Date().timeIntervalSince(last) < (reason == .connected ? 10 : 60) { return }
+            lastAlert[key] = Date()
+        }
+        Log.battery.debug("annonce : \(String(describing: reason), privacy: .public), \(device.symbol, privacy: .public)")
+        onAlert?(BatteryAlert(device: device, reason: reason, detail: detail, hasLevel: hasLevel))
     }
 
     private func publish() {

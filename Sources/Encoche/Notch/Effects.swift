@@ -22,14 +22,15 @@ struct ArtworkGlow: View {
     }
 }
 
-/// Lueur verte qui parcourt une fois le contour de l'encoche quand le Mac se met en charge.
-struct ChargeWave: View {
+/// Lueur qui parcourt une fois le contour de l'encoche : verte en charge, bleue quand un appareil se connecte.
+struct AlertWave: View {
     let shape: NotchShape
+    let color: Color
     @State private var progress: CGFloat = 0
 
     var body: some View {
         Comet(progress: progress, shape: shape)
-            .foregroundStyle(.green)
+            .foregroundStyle(color)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             // Une fois l'annonce presque dépliée.

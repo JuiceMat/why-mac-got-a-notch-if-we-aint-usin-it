@@ -99,6 +99,43 @@ private func state(_ id: String, _ change: (inout MediaLink.State) -> Void = { _
     #expect(ended == [0], "une seule fin, celle du dernier")
 }
 
+@Test func leftAndRightEarbudsBecomeOne() {
+    func pods(_ percent: Int, charging: Bool = false) -> DeviceBattery {
+        DeviceBattery(id: "p", name: "Écouteurs", symbol: "airpodspro", percent: percent, isCharging: charging)
+    }
+    for pair in [[pods(40), pods(20, charging: true)], [pods(20, charging: true), pods(40)]] {
+        #expect(AccessoryBatteries.merged(pair) == [pods(40)], "un seul écouteur sorti : c'est lui qui compte")
+    }
+    #expect(AccessoryBatteries.merged([pods(50), pods(30)]) == [pods(30)])
+}
+
+@Test func connectedDevicesGetTheRightIcon() {
+    #expect(BluetoothLinks.symbol(major: 2, minor: 3, "") == nil && BluetoothLinks.symbol(major: 1, minor: 3, "") == nil, "téléphone, ordinateur")
+    #expect(BluetoothLinks.symbol(major: 4, minor: 6, "") == "headphones" && BluetoothLinks.symbol(major: 4, minor: 5, "") == "hifispeaker")
+    #expect(BluetoothLinks.symbol(major: 5, minor: 0x10, "") == "keyboard" && BluetoothLinks.symbol(major: 5, minor: 0x20, "") == "magicmouse")
+    #expect(BluetoothLinks.symbol(major: 5, minor: 2, "") == "gamecontroller")
+    #expect(BluetoothLinks.symbol(major: 4, minor: 6, "Galaxy Buds2") == "earbuds" && BluetoothLinks.symbol(major: 4, minor: 6, "WH-1000XM5") == "headphones")
+    #expect(DeviceBattery.headphonesSymbol("AirPods Pro") == "airpodspro" && DeviceBattery.headphonesSymbol("AirPods Max") == "airpodsmax")
+}
+
+@Test func caseLidIsReadFromBothKindsOfMessages() {
+    func signal(_ bytes: [UInt8]) -> CaseSignal? { CaseSignal(Data([0x4C, 0] + bytes)) }
+    let boxOpen = signal([7, 0x11, 6, 0x29, 0x20, 0x01, 0x4B, 0xCD, 0xCE]), boxClosed = signal([7, 0x11, 6, 0x29, 0x20, 0x09, 0x4B, 0xCD, 0xFF])
+    #expect(boxOpen?.isOpen == true && boxOpen?.percent == 77 && boxOpen?.casePercent == 75)
+    #expect(boxClosed?.isOpen == false && boxClosed?.percent == 77, "écouteur absent ignoré")
+    let podsOpen = signal([7, 0x19, 1, 0x27, 0x20, 0x14, 0x77, 0xB7, 0x11]), podsClosed = signal([7, 0x19, 1, 0x27, 0x20, 0x14, 0x77, 0xB7, 0x19])
+    #expect(podsOpen?.isOpen == true && podsOpen?.percent == 70 && podsOpen?.casePercent == 70)
+    #expect(podsClosed?.isOpen == false)
+    #expect(signal([7, 0x19, 1]) == nil && signal([0x10, 5, 1, 0, 0, 0, 0, 0, 0]) == nil)
+
+    func pods(_ percent: Int, box: Int?) -> DeviceBattery {
+        DeviceBattery(id: "p", name: "Écouteurs", symbol: "airpodspro", percent: percent, isCharging: true, casePercent: box)
+    }
+    #expect(boxOpen?.matches(pods(77, box: 75)) == true && podsOpen?.matches(pods(77, box: 75)) == true)
+    #expect(boxOpen?.matches(pods(77, box: 30)) == false && boxOpen?.matches(pods(20, box: 75)) == false, "ceux d'un voisin")
+    #expect(boxOpen?.matches(pods(77, box: nil)) == false)
+}
+
 @Test @MainActor func shortcutKeepsTheNotchOpen() async throws {
     let notch = NotchController(music: MusicController(), batteries: BatteryMonitor(), sound: SoundController(),
                                 volumes: VolumeController(isInert: true), shelf: Shelf(defaults: nil))
@@ -107,6 +144,31 @@ private func state(_ id: String, _ change: (inout MediaLink.State) -> Void = { _
     #expect(notch.state.phase == .open, "la souris est ailleurs, elle reste ouverte")
     notch.toggle()
     #expect(notch.state.phase == .closed)
+}
+
+@Test @MainActor func closingTheCaseHidesItsAnnouncementOnly() {
+    let notch = NotchController(music: MusicController(), batteries: BatteryMonitor(), sound: SoundController(),
+                                volumes: VolumeController(isInert: true), shelf: Shelf(defaults: nil))
+    let out = DeviceBattery(id: "p", name: "Écouteurs", symbol: "airpodspro", percent: 80)
+    var stored = out
+    stored.isCharging = true
+    notch.announce(BatteryAlert(device: stored, reason: .opened))
+    notch.announce(BatteryAlert(device: out, reason: .connected))
+    #expect(notch.state.alert?.reason == .connected, "la même annonce se met à jour")
+    notch.caseClosed(out)
+    #expect(notch.state.phase == .alert, "la connexion reste annoncée")
+}
+
+@Test @MainActor func closingTheCaseKeepsLowBatteryAlerts() {
+    let notch = NotchController(music: MusicController(), batteries: BatteryMonitor(), sound: SoundController(),
+                                volumes: VolumeController(isInert: true), shelf: Shelf(defaults: nil))
+    let out = DeviceBattery(id: "p", name: "Écouteurs", symbol: "airpodspro", percent: 20)
+    notch.announce(BatteryAlert(device: out, reason: .opened))
+    notch.caseClosed(out)
+    #expect(notch.state.phase == .closed)
+    notch.announce(BatteryAlert(device: out, reason: .low))
+    notch.caseClosed(out)
+    #expect(notch.state.phase == .alert, "batterie faible : reste affichée")
 }
 
 @MainActor private func wait(_ isDone: () -> Bool) async throws {

@@ -27,16 +27,16 @@ struct NotchView: View {
     private var showsPlayer: Bool { isOpen && !isParked }
     private var artworkWidth: CGFloat { music.artwork?.isWide == true ? PlayerLayout.wideArtwork : PlayerLayout.artwork }
 
-    private var chargeWave: Date? {
-        guard state.phase == .alert, !reduceMotion, let alert = state.alert, alert.reason == .charging else { return nil }
-        return alert.date
+    private var wave: BatteryAlert? {
+        guard state.phase == .alert, !reduceMotion, let alert = state.alert, [.charging, .connected].contains(alert.reason) else { return nil }
+        return alert
     }
 
     var body: some View {
         let size = state.size
         NotchBody(size: size, shape: state.shape, openness: isOpen ? 1 : 0, notchHeight: state.notch.height,
                   hasGlass: keepsGlass || state.phase != .closed,
-                  glow: music.artwork?.glow, glowStrength: 1 - 0.6 * min(max(state.position, 0), 1), chargeWave: chargeWave) {
+                  glow: music.artwork?.glow, glowStrength: 1 - 0.6 * min(max(state.position, 0), 1), wave: wave) {
             ZStack(alignment: .top) {
                 content
                     .frame(width: size.width, height: size.height, alignment: .top)
