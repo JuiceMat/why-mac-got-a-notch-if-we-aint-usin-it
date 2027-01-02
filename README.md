@@ -2,7 +2,7 @@
 
 **Put your MacBook's notch to work.** Hover over it and it opens like the iPhone's Dynamic Island, with your music, batteries, a timer and your files close at hand.
 
-Free, no account needed.
+**Light on your battery:** it's a native Mac app that, at rest, uses less than 1% of one processor core and about 25 MB of memory. Free, no account needed.
 
 <img src="apercu.png" width="480" alt="The open notch: album art, title, playback buttons, iPhone and AirPods batteries">
 
@@ -13,6 +13,7 @@ Free, no account needed.
 - 🎧 **Your AirPods:** their battery level shows up when you open the case.
 - 🔋 **Your batteries:** your iPhone and accessories, with an alert when they run low.
 - ⏱️ **A timer:** the time left is shown right next to the notch.
+- 🪶 **Barely there:** animations pause when they're out of sight, and the app rests when your screen is off.
 - 📁 **A file shelf:** drop a file on the notch and pick it up later, wherever you need it.
 
 ## Install
@@ -60,6 +61,9 @@ You can refuse them all and the app still works:
 **Does the app listen to me or send my data?**
 No. Nothing is recorded or sent: no account, no analytics. Only one connection is possible: downloading a track's album art from Spotify when macOS doesn't provide it.
 
+**Will it drain my battery?**
+It's built not to: it waits for macOS to tell it when something changes instead of checking all the time. See [the measurements](#for-the-curious).
+
 **The waves don't follow the beat. Is that normal?**
 On macOS 27, it can happen with Apple Music: the app can't hear some tracks, so the waves move on their own.
 
@@ -76,6 +80,20 @@ In the music note menu, untick "Ouvrir au démarrage du Mac" (open at startup) a
 Yes, if it has a notch: MacBook Air with an M2 chip or later, 14-inch and 16-inch MacBook Pro with an M1 Pro or M1 Max chip or later. The app has only been tried on one Mac so far: if something is off, try [version 0.9](../../releases/tag/v0.9) or [report it here](../../issues).
 
 ## For the curious
+
+<details>
+<summary><b>Battery use, measured</b></summary>
+
+Measured on a MacBook Air M3 running macOS 27, as a share of one processor core (the M3 has eight):
+
+| | The app | macOS Bluetooth service |
+| --- | --- | --- |
+| Watching for your AirPods case to open | 0.5 to 0.7% | 2.5 to 3.5% |
+| Not watching (AirPods in use, or no headphones paired) | 0.04% | about 0.6% |
+
+Measured with the notch closed. Playing music or opening the notch uses more, and results vary from one Mac to another.
+
+</details>
 
 <details>
 <summary><b>Read the script or install by hand</b></summary>
