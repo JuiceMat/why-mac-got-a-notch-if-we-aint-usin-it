@@ -142,7 +142,7 @@ final class Demo: NSObject, NSApplicationDelegate {
                 after(2.93) { [self] in state.isGulping = false }
             }
             state.phase = .open
-        case "minuteurseul": notch.countdown.add(minutes: 65)
+        case "minuteurseul": notch.countdown.add(minutes: Double(value(after: "minuteurseul") ?? "") ?? 65)
         case "minuteur", "minuteurouvert":
             // Fermée avec le temps restant, puis l'annonce de fin à 3 s ; ou ouverte sur sa page.
             notch.countdown.add(minutes: 25)

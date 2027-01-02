@@ -223,7 +223,7 @@ private struct CountdownWings: View {
 
     var body: some View {
         HStack {
-            if !hasArtwork { Image(systemName: "timer").font(.system(size: 13, weight: .semibold)).padding(.leading, 6) }
+            if !hasArtwork { ring.padding(.leading, 7) }
             Spacer()
             Text(timerInterval: interval, countsDown: true)
                 .font(.system(size: 11, weight: .semibold).monospacedDigit())
@@ -234,6 +234,21 @@ private struct CountdownWings: View {
         }
         .foregroundStyle(.orange)
         .frame(height: notchHeight)
+    }
+
+    /// Se vide avec le temps. Redessiné seulement quand il a bougé d'un demi-point : rien ne sert d'aller plus vite.
+    private var ring: some View {
+        let total = interval.upperBound.timeIntervalSince(interval.lowerBound)
+        return TimelineView(.periodic(from: interval.lowerBound, by: max(1, total / 80))) { context in
+            Circle().stroke(.orange.opacity(0.28), lineWidth: 2.5)
+                .overlay {
+                    Circle().trim(from: 0, to: min(1, max(0, interval.upperBound.timeIntervalSince(context.date) / total)))
+                        .stroke(style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-90))
+                }
+        }
+        .frame(width: 13, height: 13)
+        .accessibilityHidden(true)
     }
 }
 
